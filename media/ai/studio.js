@@ -10,6 +10,19 @@
   const mermaid = window.mermaid;
 
   const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+  /**
+   * Set a button's text while keeping its leading icon (text lives in `.btn-label`).
+   * @param {Element | null | undefined} el
+   * @param {string | undefined} text
+   */
+  const setLabel = (el, text) => {
+    if (!el || typeof text !== 'string') return;
+    const target = el.querySelector('.btn-label');
+    if (target) target.textContent = text;
+    else el.textContent = text;
+  };
+  /** @param {Element | null | undefined} el */
+  const getLabel = (el) => (el ? (el.querySelector('.btn-label') || el).textContent || '' : '');
   const headerTitleText = $('headerTitleText');
   const providerBadge = $('providerBadge');
   const clearSessionBtn = /** @type {HTMLButtonElement} */ ($('clearSessionBtn'));
@@ -122,7 +135,7 @@
       statusBanner.hidden = false;
       statusBanner.textContent =
         next === 'streaming_thinking'
-          ? `🧠 ${tr('thinkingStatus', 'Reasoning & planning topology ({0})…').replace('{0}', detail || 'AI')}`
+          ? `${tr('thinkingStatus', 'Reasoning & planning topology ({0})…').replace('{0}', detail || 'AI')}`
           : tr('streamingStatus', 'Generating with {0}…').replace('{0}', detail || 'AI');
       resultContainer.hidden = false;
       return;
@@ -253,7 +266,7 @@
             'button',
             {
               type: 'button',
-              className: 'secondaryActionBtn',
+              className: 'dg-btn dg-btn--outline dg-btn--sm versionDiffBtn',
               onClick: () => vscode.postMessage({ type: 'compareVersions', fromId: prev.id, toId: cur.id }),
             },
             tr('diffVersions', 'Diff {0} ↔ {1}').replace('{0}', prev.label).replace('{1}', cur.label),
@@ -410,7 +423,7 @@
           },
         },
         h('span', { className: 'chipFormatTag' }, ch.format.toUpperCase()),
-        h('span', null, ch.label),
+        h('span', { className: 'chipLabel' }, ch.label),
       );
       starterChips.appendChild(btn);
     }
@@ -431,6 +444,7 @@
     modeBar.querySelectorAll('.modeTab').forEach((btn) => {
       const m = btn.getAttribute('data-mode');
       btn.classList.toggle('active', m === currentMode);
+      btn.setAttribute('aria-selected', m === currentMode ? 'true' : 'false');
     });
 
     optimizePresetsBar.hidden = currentMode !== 'optimize';
@@ -572,10 +586,12 @@
   applyBtn.addEventListener('click', () => {
     if (!latestCode) return;
     vscode.postMessage({ type: 'applyResult', code: latestCode, format: currentFormat });
-    const orig = applyBtn.textContent;
-    applyBtn.textContent = `✓ ${tr('appliedToast', 'Applied!')}`;
+    const orig = getLabel(applyBtn);
+    setLabel(applyBtn, tr('appliedToast', 'Applied!'));
+    applyBtn.classList.add('is-done');
     setTimeout(() => {
-      applyBtn.textContent = orig;
+      setLabel(applyBtn, orig);
+      applyBtn.classList.remove('is-done');
     }, 1400);
   });
 
@@ -592,10 +608,12 @@
   copyCodeBtn.addEventListener('click', () => {
     if (!latestCode) return;
     vscode.postMessage({ type: 'copyCode', code: latestCode });
-    const orig = copyCodeBtn.textContent;
-    copyCodeBtn.textContent = `✓ ${tr('copiedToast', 'Copied!')}`;
+    const orig = getLabel(copyCodeBtn);
+    setLabel(copyCodeBtn, tr('copiedToast', 'Copied!'));
+    copyCodeBtn.classList.add('is-done');
     setTimeout(() => {
-      copyCodeBtn.textContent = orig;
+      setLabel(copyCodeBtn, orig);
+      copyCodeBtn.classList.remove('is-done');
     }, 1200);
   });
 
@@ -691,13 +709,13 @@
         lblTarget.textContent = `${tr('lblTarget', 'Target')}:`;
         tabPreviewBtn.textContent = tr('tabPreview', 'Live Preview');
         tabSourceBtn.textContent = tr('tabSource', 'Source Code');
-        applyBtn.textContent = tr('btnApply', 'Apply to Active Diagram');
-        diffBtn.textContent = tr('btnVisualDiff', 'Visual Diff (Before ↔ After)');
-        openNewBtn.textContent = tr('btnOpenNew', 'Open as New Diagram');
-        copyCodeBtn.textContent = tr('btnCopyCode', 'Copy Code');
-        runBtn.textContent = `✨ ${tr('btnRun', 'Run AI')}`;
-        retryRunBtn.textContent = tr('btnRetry', 'Retry');
-        stopBtn.textContent = tr('btnStop', 'Stop');
+        setLabel(applyBtn, tr('btnApply', 'Apply to Active Diagram'));
+        setLabel(diffBtn, tr('btnVisualDiff', 'Visual Diff (Before ↔ After)'));
+        setLabel(openNewBtn, tr('btnOpenNew', 'Open as New Diagram'));
+        setLabel(copyCodeBtn, tr('btnCopyCode', 'Copy Code'));
+        setLabel(runBtn, tr('btnRun', 'Run AI'));
+        setLabel(retryRunBtn, tr('btnRetry', 'Retry'));
+        setLabel(stopBtn, tr('btnStop', 'Stop'));
         welcomeTitle.textContent = tr('emptyWelcomeTitle');
         welcomeSub.textContent = tr('emptyWelcomeSub');
         findingsTitle.textContent = tr('findingsTitle', 'Architecture Findings');

@@ -22,6 +22,7 @@ import {
 import { StateMachine, type MachineSnapshot, type TransitionRecord, type TransitionTable } from '../stateMachine';
 import { config, decodeDataUri, getNonce, isDarkTheme, resolveAutoExportUri, saveBytes, withExtension } from '../util';
 import { extractWalkthroughSteps } from '../walkthrough/walkthroughCore';
+import { icon } from '../webviewIcons';
 
 export type DiagramKind = 'mermaid' | 'plantuml' | 'dot' | 'wavedrom' | 'd2';
 
@@ -807,6 +808,7 @@ class DiagramPreview {
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="${csp}">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="${media('shared', 'tokens.css')}" rel="stylesheet">
   <link href="${media('preview', 'main.css')}" rel="stylesheet">
   <link href="${media('shared', 'settingsDrawer.css')}" rel="stylesheet">
 </head>
@@ -826,67 +828,75 @@ class DiagramPreview {
   data-err-mermaid-load="${tr('Mermaid library failed to load.')}"
   data-err-png-raster="${tr('PNG export failed: the SVG could not be rasterized. Try exporting as SVG.')}"
 >
-  <div id="toolbar">
-    <button id="zoomOut" title="${tr('Zoom out')}">−</button>
-    <button id="zoomLabel" title="${tr('Reset zoom (100%)')}">100%</button>
-    <button id="zoomIn" title="${tr('Zoom in')}">+</button>
-    <button id="fit" title="${tr('Fit to window')}">${tr('Fit')}</button>
-    <button id="bgToggle" title="${tr('Cycle preview background')}">${tr('Bg: Auto')}</button>
-    <button id="mapToggle" title="${tr('Toggle minimap (m)')}">${tr('Map')}</button>
-    <button id="findToggle" title="${tr('Find text in diagram (Cmd/Ctrl+F or /)')}">${tr('Find')}</button>
-    <button id="presentToggle" title="${tr('Presentation & Spotlight mode (p)')}">${tr('Present')}</button>
-    <button id="lockToggle" title="${tr('Lock or unlock preview to current file')}">${tr('Pin')}</button>
-    <span class="sep"></span>
+  <div id="toolbar" role="toolbar" aria-label="${tr('Preview')}">
+    <div class="dg-btn-group" role="group">
+      <button id="zoomOut" class="dg-btn dg-btn--outline dg-btn--icon" type="button" title="${tr('Zoom out')}" aria-label="${tr('Zoom out')}">${icon('zoomOut')}</button>
+      <button id="zoomLabel" class="dg-btn dg-btn--outline" type="button" title="${tr('Reset zoom (100%)')}">100%</button>
+      <button id="zoomIn" class="dg-btn dg-btn--outline dg-btn--icon" type="button" title="${tr('Zoom in')}" aria-label="${tr('Zoom in')}">${icon('zoomIn')}</button>
+    </div>
+    <button id="fit" class="dg-btn dg-btn--ghost" type="button" title="${tr('Fit to window')}">${icon('fit')}<span class="btn-label">${tr('Fit')}</span></button>
+    <span class="dg-sep"></span>
+    <button id="bgToggle" class="dg-btn dg-btn--ghost" type="button" title="${tr('Cycle preview background')}">${icon('background')}<span class="btn-label">${tr('Bg: Auto')}</span></button>
+    <button id="mapToggle" class="dg-btn dg-btn--ghost" type="button" title="${tr('Toggle minimap (m)')}">${icon('map')}<span class="btn-label">${tr('Map')}</span></button>
+    <button id="findToggle" class="dg-btn dg-btn--ghost" type="button" title="${tr('Find text in diagram (Cmd/Ctrl+F or /)')}">${icon('search')}<span class="btn-label">${tr('Find')}</span></button>
+    <button id="presentToggle" class="dg-btn dg-btn--ghost" type="button" title="${tr('Presentation & Spotlight mode (p)')}">${icon('presentation')}<span class="btn-label">${tr('Present')}</span></button>
+    <button id="lockToggle" class="dg-btn dg-btn--ghost" type="button" title="${tr('Lock or unlock preview to current file')}">${icon('pin')}<span class="btn-label">${tr('Pin')}</span></button>
+    <span class="dg-sep"></span>
     <div class="toolbar-dropdown">
-      <button id="exportMenuBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="${tr('Export or copy diagram')}">${tr('Export')} ▾</button>
-      <div id="exportDropdown" role="menu" hidden>
-        <button id="exportSvg" role="menuitem" title="${tr('Export as SVG')}">${tr('Export as SVG')}</button>
-        <button id="exportPng" role="menuitem" title="${tr('Export as PNG')}">${tr('Export as PNG')}</button>
-        <button id="exportPdf" role="menuitem" title="${tr('Export as PDF')}">${tr('Export as PDF')}</button>
-        <button id="exportHtml" role="menuitem" title="${tr('Export standalone interactive HTML presentation')}">${tr('Export as Interactive HTML')}</button>
-        <div class="menu-divider"></div>
-        <button id="copySvg" role="menuitem" title="${tr('Copy SVG to clipboard')}">${tr('Copy SVG')}</button>
-        <button id="copyPng" role="menuitem" title="${tr('Copy PNG image to clipboard')}">${tr('Copy PNG')}</button>
+      <button id="exportMenuBtn" class="dg-btn dg-btn--outline" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="exportDropdown" title="${tr('Export or copy diagram')}">${icon('download')}<span class="btn-label">${tr('Export')}</span>${icon('chevronDown', 14).replace('class="dg-icon"', 'class="dg-icon dg-chevron"')}</button>
+      <div id="exportDropdown" class="dg-menu" role="menu" aria-labelledby="exportMenuBtn" hidden>
+        <button id="exportSvg" class="dg-menu-item" type="button" role="menuitem" title="${tr('Export as SVG')}">${icon('vector')}<span class="btn-label">${tr('Export as SVG')}</span></button>
+        <button id="exportPng" class="dg-menu-item" type="button" role="menuitem" title="${tr('Export as PNG')}">${icon('photo')}<span class="btn-label">${tr('Export as PNG')}</span></button>
+        <button id="exportPdf" class="dg-menu-item" type="button" role="menuitem" title="${tr('Export as PDF')}">${icon('pdf')}<span class="btn-label">${tr('Export as PDF')}</span></button>
+        <button id="exportHtml" class="dg-menu-item" type="button" role="menuitem" title="${tr('Export standalone interactive HTML presentation')}">${icon('fileCode')}<span class="btn-label">${tr('Export as Interactive HTML')}</span></button>
+        <div class="menu-divider" role="separator"></div>
+        <button id="copySvg" class="dg-menu-item" type="button" role="menuitem" title="${tr('Copy SVG to clipboard')}">${icon('copy')}<span class="btn-label">${tr('Copy SVG')}</span></button>
+        <button id="copyPng" class="dg-menu-item" type="button" role="menuitem" title="${tr('Copy PNG image to clipboard')}">${icon('copy')}<span class="btn-label">${tr('Copy PNG')}</span></button>
       </div>
     </div>
-    <span class="sep"></span>
-    <button id="prevItem" class="nav-btn" title="${tr('Previous diagram or page ([)')}" hidden>◀</button>
-    <span id="info"></span>
-    <button id="nextItem" class="nav-btn" title="${tr('Next diagram or page (])')}" hidden>▶</button>
+    <div class="nav-cluster">
+      <button id="prevItem" class="dg-btn dg-btn--ghost dg-btn--icon nav-btn" type="button" title="${tr('Previous diagram or page ([)')}" aria-label="${tr('Previous diagram or page ([)')}" hidden>${icon('chevronLeft')}</button>
+      <span id="info"></span>
+      <button id="nextItem" class="dg-btn dg-btn--ghost dg-btn--icon nav-btn" type="button" title="${tr('Next diagram or page (])')}" aria-label="${tr('Next diagram or page (])')}" hidden>${icon('chevronRight')}</button>
+    </div>
     <span class="toolbar-spacer"></span>
-    <span id="spinner" hidden>${tr('Rendering…')}</span>
-    <button id="aiStudioBtn" type="button" title="${tr('Open AI Diagram Studio')}">✨ AI</button>
-    <button id="settingsToggle" title="${tr('Settings')}">⚙</button>
+    <span id="spinner" role="status" hidden><span class="dg-spinner"></span><span class="btn-label">${tr('Rendering…')}</span></span>
+    <button id="aiStudioBtn" class="dg-btn dg-btn--ai" type="button" title="${tr('Open AI Diagram Studio')}">${icon('sparkles')}<span class="btn-label">AI</span></button>
+    <button id="settingsToggle" class="dg-btn dg-btn--ghost dg-btn--icon" type="button" title="${tr('Settings')}" aria-label="${tr('Settings')}">${icon('settings')}</button>
   </div>
   <div id="stage">
     <div id="canvas"></div>
-    <div id="presentHud" hidden>
-      <button id="laserToggleBtn" type="button">${tr('Laser')}</button>
-      <button id="exitPresentBtn" type="button">${tr('Exit Presentation (Esc)')}</button>
+    <div id="presentHud" class="dg-float" hidden>
+      <button id="laserToggleBtn" class="dg-btn dg-btn--ghost dg-btn--sm" type="button">${icon('laser')}<span class="btn-label">${tr('Laser')}</span></button>
+      <span class="dg-sep"></span>
+      <button id="exitPresentBtn" class="dg-btn dg-btn--ghost dg-btn--sm" type="button">${icon('close')}<span class="btn-label">${tr('Exit Presentation (Esc)')}</span></button>
     </div>
-    <div id="walkthroughHud" hidden>
-      <button id="stepPrevBtn" type="button" title="${tr('Previous step (←)')}">◀</button>
-      <span id="stepCaption"></span>
-      <button id="stepNextBtn" type="button" title="${tr('Next step (→)')}">▶</button>
-      <button id="stepPlayBtn" type="button" title="${tr('Auto-play walkthrough')}">▶▶</button>
-      <button id="stepCloseBtn" type="button" title="${tr('Reset spotlight (Esc)')}">✕</button>
+    <div id="walkthroughHud" class="dg-float" hidden>
+      <button id="stepPrevBtn" class="dg-btn dg-btn--ghost dg-btn--icon dg-btn--sm" type="button" title="${tr('Previous step (←)')}" aria-label="${tr('Previous step (←)')}">${icon('chevronLeft')}</button>
+      <span id="stepCaption" aria-live="polite"></span>
+      <button id="stepNextBtn" class="dg-btn dg-btn--ghost dg-btn--icon dg-btn--sm" type="button" title="${tr('Next step (→)')}" aria-label="${tr('Next step (→)')}">${icon('chevronRight')}</button>
+      <span class="dg-sep"></span>
+      <button id="stepPlayBtn" class="dg-btn dg-btn--ghost dg-btn--icon dg-btn--sm" type="button" title="${tr('Auto-play walkthrough')}" aria-label="${tr('Auto-play walkthrough')}" aria-pressed="false"><span class="icon-play">${icon('play')}</span><span class="icon-pause">${icon('stop')}</span></button>
+      <button id="stepCloseBtn" class="dg-btn dg-btn--ghost dg-btn--icon dg-btn--sm" type="button" title="${tr('Reset spotlight (Esc)')}" aria-label="${tr('Reset spotlight (Esc)')}">${icon('close')}</button>
     </div>
     <div id="laserDot" hidden></div>
-    <div id="findBar" hidden>
-      <input id="findInput" type="text" placeholder="${tr('Find in diagram…')}">
-      <span id="findCount">0/0</span>
-      <button id="findPrev" type="button" title="${tr('Previous match')}">▲</button>
-      <button id="findNext" type="button" title="${tr('Next match')}">▼</button>
-      <button id="findClose" type="button" title="${tr('Close')}">✕</button>
+    <div id="findBar" class="dg-float" role="search" hidden>
+      <span class="find-icon">${icon('search', 14)}</span>
+      <input id="findInput" type="text" placeholder="${tr('Find in diagram…')}" aria-label="${tr('Find in diagram…')}">
+      <span id="findCount" aria-live="polite">0/0</span>
+      <span class="dg-sep"></span>
+      <button id="findPrev" class="dg-btn dg-btn--ghost dg-btn--icon dg-btn--sm" type="button" title="${tr('Previous match')}" aria-label="${tr('Previous match')}">${icon('chevronUp')}</button>
+      <button id="findNext" class="dg-btn dg-btn--ghost dg-btn--icon dg-btn--sm" type="button" title="${tr('Next match')}" aria-label="${tr('Next match')}">${icon('chevronDown')}</button>
+      <button id="findClose" class="dg-btn dg-btn--ghost dg-btn--icon dg-btn--sm" type="button" title="${tr('Close')}" aria-label="${tr('Close')}">${icon('close')}</button>
     </div>
     <div id="minimap" hidden>
       <div id="minimapSvg"></div>
       <div id="minimapViewport"></div>
     </div>
   </div>
-  <pre id="error" hidden></pre>
-  <button id="aiFixBtn" type="button" hidden>✨ ${tr('Fix with AI')}</button>
-  <div id="empty" hidden>${tr('Nothing to preview yet.')}</div>
+  <pre id="error" role="alert" hidden></pre>
+  <button id="aiFixBtn" class="dg-btn dg-btn--primary dg-btn--sm" type="button" hidden>${icon('sparkles')}<span class="btn-label">${tr('Fix with AI')}</span></button>
+  <div id="empty" hidden><span class="empty-icon">${icon('diagram', 28)}</span><span class="btn-label">${tr('Nothing to preview yet.')}</span></div>
   ${mermaidScript}
   <script nonce="${nonce}" src="${media('shared', 'settingsDrawer.js')}"></script>
   <script nonce="${nonce}" src="${media('preview', 'main.js')}"></script>

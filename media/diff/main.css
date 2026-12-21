@@ -22,82 +22,115 @@ body {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--dg-border);
+  background: color-mix(in srgb, var(--dg-surface) 82%, var(--dg-background));
   user-select: none;
 }
 
-#diffToolbar button {
-  height: 25px;
-  padding: 0 10px;
-  border: 1px solid var(--vscode-button-border, transparent);
-  border-radius: 4px;
-  background: var(--vscode-button-secondaryBackground);
-  color: var(--vscode-button-secondaryForeground);
+#swipeDivider:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px var(--dg-ring-soft);
+}
+
+#pageSelect,
+#fileQueueSelect {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--dg-radius-sm);
+  border: 1px solid var(--vscode-dropdown-border, var(--dg-border));
+  background: var(--vscode-dropdown-background, var(--dg-background));
+  color: var(--vscode-dropdown-foreground, var(--dg-foreground));
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
 
-#diffToolbar button.active {
-  background: var(--vscode-button-background);
-  color: var(--vscode-button-foreground);
-  font-weight: 600;
-}
-
-#diffToolbar button:focus-visible,
 #pageSelect:focus-visible,
-#swipeDivider:focus-visible {
-  outline: 1.5px solid var(--vscode-focusBorder, #007acc);
-  outline-offset: 1px;
+#fileQueueSelect:focus-visible {
+  outline: none;
+  border-color: var(--dg-ring);
+  box-shadow: 0 0 0 3px var(--dg-ring-soft);
 }
 
-#pageSelect,
-#fileQueueSelect {
-  height: 25px;
-  padding: 0 6px;
-  border-radius: 4px;
-  border: 1px solid var(--vscode-dropdown-border, var(--vscode-panel-border, rgba(128, 128, 128, 0.35)));
-  background: var(--vscode-dropdown-background, var(--vscode-editor-background));
-  color: var(--vscode-dropdown-foreground, var(--vscode-foreground));
-  font: inherit;
-  font-size: 12px;
+#fileQueueWrap > #fileQueueSelect {
+  position: relative;
+  margin-left: -1px;
+  border-radius: 0;
+  max-width: 280px;
 }
 
-#fileQueueWrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
+#fileQueueWrap > .dg-btn + #fileQueueSelect + .dg-btn {
+  margin-left: -1px;
 }
+
 #fileQueueWrap[hidden] {
   display: none !important;
 }
 
-.diffModes {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 6px;
-  border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
+#zoomResetBtn {
+  min-width: 48px;
+  font-variant-numeric: tabular-nums;
 }
 
-.sep {
-  width: 1px;
-  height: 16px;
-  background: var(--vscode-panel-border, rgba(128, 128, 128, 0.4));
+#gitRefBtn .btn-label {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--dg-font-mono);
+  font-size: 11.5px;
+}
+
+#gitRefBtn .dg-icon:last-child {
+  opacity: 0.65;
+}
+
+#pixelDiffBtn.active {
+  background: color-mix(in srgb, var(--dg-highlight) 14%, transparent);
+  border-color: color-mix(in srgb, var(--dg-highlight) 45%, transparent);
+}
+
+#pixelDiffBtn.active .dg-icon {
+  color: var(--dg-highlight);
 }
 
 #onionControls {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-left: 6px;
+  gap: 10px;
+  margin-left: 4px;
   font-size: 12px;
 }
 
+.opacityLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dg-muted-foreground);
+}
+
+#onionSlider {
+  width: 120px;
+  accent-color: var(--dg-primary);
+}
+
 #diffStats {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--dg-radius-full);
   font-weight: 600;
-  color: #ff2d55;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dg-highlight);
+  background: color-mix(in srgb, var(--dg-highlight) 12%, transparent);
+}
+
+#diffStats:empty {
+  display: none;
 }
 
 #diffStage {
@@ -105,11 +138,14 @@ body {
   flex: 1;
   overflow: hidden;
   cursor: grab;
-  background: #f8fafc;
+  background-color: #f8fafc;
+  background-image: radial-gradient(circle at 1px 1px, rgb(15 23 42 / 0.08) 1px, transparent 0);
+  background-size: 18px 18px;
 }
 
 body.vscode-dark #diffStage {
-  background: #1b1d21;
+  background-color: #1b1d21;
+  background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.06) 1px, transparent 0);
 }
 
 #sideView {
@@ -122,21 +158,49 @@ body.vscode-dark #diffStage {
 .diffPane {
   position: relative;
   overflow: hidden;
-  border-right: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
+  border-right: 1px solid var(--dg-border);
 }
 
 .paneBadge {
   position: absolute;
-  top: 8px;
-  left: 10px;
+  top: 10px;
+  left: 12px;
   z-index: 6;
-  padding: 2px 8px;
-  border-radius: 10px;
-  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 24px);
+  height: 24px;
+  padding: 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: var(--dg-radius-full);
+  font-size: 11.5px;
   font-weight: 600;
-  background: var(--vscode-editorWidget-background, rgba(30, 30, 30, 0.85));
-  border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
+  color: var(--dg-popover-foreground);
+  background: color-mix(in srgb, var(--dg-popover) 88%, transparent);
+  border: 1px solid var(--dg-border);
+  box-shadow: var(--dg-shadow-sm);
+  backdrop-filter: blur(8px);
   pointer-events: none;
+}
+
+.paneBadge::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dg-destructive);
+}
+
+#badgeAfter::before {
+  background: var(--dg-success);
+}
+
+.paneBadge:empty {
+  display: none;
 }
 
 .paneCanvas,
@@ -161,7 +225,9 @@ body.vscode-dark #diffStage {
   bottom: 0;
   left: 50%;
   width: 2px;
-  background: #3b82f6;
+  margin-left: -1px;
+  background: var(--dg-ring);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35);
   z-index: 12;
   cursor: ew-resize;
 }
@@ -171,23 +237,30 @@ body.vscode-dark #diffStage {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: #3b82f6;
-  color: #ffffff;
+  background: var(--dg-ring);
+  color: var(--dg-on-accent);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.85), var(--dg-shadow-float);
+  transition: transform var(--dg-fast) var(--dg-ease);
+}
+
+#swipeDivider:hover .swipeHandle,
+#swipeDivider:focus-visible .swipeHandle {
+  transform: translate(-50%, -50%) scale(1.08);
 }
 
 .emptyPlaceholder {
-  padding: 20px 28px;
-  border: 1px dashed rgba(128, 128, 128, 0.5);
-  border-radius: 6px;
-  color: var(--vscode-descriptionForeground);
+  padding: 22px 30px;
+  border: 1px dashed var(--dg-border-strong);
+  border-radius: var(--dg-radius-lg);
+  background: var(--dg-muted);
+  color: var(--dg-muted-foreground);
+  font-size: 12.5px;
 }
 
 [hidden] {

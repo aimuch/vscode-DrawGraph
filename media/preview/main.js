@@ -8,6 +8,18 @@
   const mermaid = window.mermaid;
 
   const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+  /**
+   * Update a button's visible text while keeping its icon: icon buttons carry the text in a
+   * `.btn-label` child, plain elements fall back to textContent.
+   * @param {Element | null | undefined} el
+   * @param {string | undefined} text
+   */
+  const setLabel = (el, text) => {
+    if (!el || typeof text !== 'string') return;
+    const target = el.querySelector('.btn-label');
+    if (target) target.textContent = text;
+    else el.textContent = text;
+  };
   const stage = $('stage');
   const canvas = $('canvas');
   const errorBox = $('error');
@@ -145,7 +157,7 @@
 
   function syncLockUi() {
     lockToggle.setAttribute('aria-pressed', locked ? 'true' : 'false');
-    lockToggle.textContent = locked ? ds.labelLocked || 'Locked' : ds.labelUnlocked || 'Pin';
+    setLabel(lockToggle, locked ? ds.labelLocked || 'Locked' : ds.labelUnlocked || 'Pin');
   }
 
   function syncBgUi() {
@@ -156,7 +168,7 @@
       dark: ds.bgDark || 'Bg: Dark',
       grid: ds.bgGrid || 'Bg: Grid',
     };
-    bgToggle.textContent = labels[/** @type {keyof typeof labels} */ (view.bg)] || labels.auto;
+    setLabel(bgToggle, labels[/** @type {keyof typeof labels} */ (view.bg)] || labels.auto);
   }
 
   function syncMapUi() {
@@ -540,7 +552,6 @@
     }
     if (stepPlayBtn) {
       stepPlayBtn.setAttribute('aria-pressed', 'false');
-      stepPlayBtn.textContent = '▶▶';
     }
   }
 
@@ -637,7 +648,6 @@
     }
     applyWalkthroughStep(walkthroughIdx < 0 ? 0 : walkthroughIdx + 1);
     stepPlayBtn.setAttribute('aria-pressed', 'true');
-    stepPlayBtn.textContent = '⏸';
     walkthroughTimer = setInterval(() => {
       if (walkthroughSteps.length === 0) {
         stopWalkthroughAutoPlay();
@@ -1030,21 +1040,63 @@
   minimap.addEventListener('pointerup', endMinimapDrag);
   minimap.addEventListener('pointercancel', endMinimapDrag);
 
-  function closeExportDropdown() {
+  /** @param {boolean} [restoreFocus] */
+  function closeExportDropdown(restoreFocus = false) {
+    if (exportDropdown.hidden) return;
     exportDropdown.hidden = true;
     exportMenuBtn.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) exportMenuBtn.focus();
+  }
+
+  const exportMenuItems = () =>
+    /** @type {HTMLButtonElement[]} */ (Array.from(exportDropdown.querySelectorAll('[role="menuitem"]')));
+
+  /** @param {boolean} [focusFirst] */
+  function openExportDropdown(focusFirst = false) {
+    exportDropdown.hidden = false;
+    exportMenuBtn.setAttribute('aria-expanded', 'true');
+    const r = exportMenuBtn.getBoundingClientRect();
+    const w = exportDropdown.offsetWidth || 220;
+    exportDropdown.style.left = `${Math.max(6, Math.min(r.left, window.innerWidth - w - 6))}px`;
+    exportDropdown.style.top = `${r.bottom + 6}px`;
+    if (focusFirst) exportMenuItems()[0]?.focus();
   }
 
   exportMenuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    const nextOpen = exportDropdown.hidden;
-    if (nextOpen) {
-      const r = exportMenuBtn.getBoundingClientRect();
-      exportDropdown.style.left = `${Math.max(6, Math.min(r.left, window.innerWidth - 164))}px`;
-      exportDropdown.style.top = `${r.bottom + 4}px`;
+    if (exportDropdown.hidden) openExportDropdown(e.detail === 0);
+    else closeExportDropdown();
+  });
+
+  exportMenuBtn.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      openExportDropdown(true);
     }
-    exportDropdown.hidden = !nextOpen;
-    exportMenuBtn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+  });
+
+  // Roving focus inside the export menu (WAI-ARIA menu pattern): arrows, Home/End, Esc, Tab.
+  exportDropdown.addEventListener('keydown', (e) => {
+    const items = exportMenuItems();
+    const idx = items.indexOf(/** @type {HTMLButtonElement} */ (document.activeElement));
+    let next = -1;
+    if (e.key === 'ArrowDown') next = (idx + 1) % items.length;
+    else if (e.key === 'ArrowUp') next = (idx - 1 + items.length) % items.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = items.length - 1;
+    else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeExportDropdown(true);
+      return;
+    } else if (e.key === 'Tab') {
+      closeExportDropdown();
+      return;
+    }
+    if (next >= 0) {
+      e.preventDefault();
+      items[next]?.focus();
+    }
   });
 
   window.addEventListener('click', (e) => {
@@ -1222,6 +1274,11 @@
   stage.addEventListener('pointercancel', endDrag);
 
   window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !exportDropdown.hidden) {
+      e.preventDefault();
+      closeExportDropdown(true);
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'f') {
       e.preventDefault();
       openFindBar();
@@ -1352,41 +1409,41 @@
           $('zoomOut').title = L.zoomOut;
           zoomLabel.title = L.resetZoom;
           $('zoomIn').title = L.zoomIn;
-          $('fit').textContent = L.fit;
+          setLabel($('fit'), L.fit);
           $('fit').title = L.fitTitle;
           bgToggle.title = L.bgTitle;
-          mapToggle.textContent = L.map;
+          setLabel(mapToggle, L.map);
           mapToggle.title = L.mapTitle;
-          findToggle.textContent = L.find;
+          setLabel(findToggle, L.find);
           findToggle.title = L.findTitle;
-          if (L.present) presentToggle.textContent = L.present;
+          setLabel(presentToggle, L.present);
           if (L.presentTitle) presentToggle.title = L.presentTitle;
-          if (L.exitPresent) exitPresentBtn.textContent = L.exitPresent;
-          if (L.laser) laserToggleBtn.textContent = L.laser;
+          setLabel(exitPresentBtn, L.exitPresent);
+          setLabel(laserToggleBtn, L.laser);
           lockToggle.title = L.lockTitle;
-          if (L.exportMenu) exportMenuBtn.textContent = L.exportMenu;
+          setLabel(exportMenuBtn, L.exportMenu);
           if (L.exportMenuTitle) exportMenuBtn.title = L.exportMenuTitle;
-          if (L.exportSvg) $('exportSvg').textContent = L.exportSvg;
+          setLabel($('exportSvg'), L.exportSvg);
           $('exportSvg').title = L.exportSvgTitle;
-          if (L.exportPng) $('exportPng').textContent = L.exportPng;
+          setLabel($('exportPng'), L.exportPng);
           $('exportPng').title = L.exportPngTitle;
-          if (L.exportPdf) $('exportPdf').textContent = L.exportPdf;
+          setLabel($('exportPdf'), L.exportPdf);
           if (L.exportPdfTitle) $('exportPdf').title = L.exportPdfTitle;
-          if (L.exportHtml && $('exportHtml')) $('exportHtml').textContent = L.exportHtml;
+          setLabel(document.getElementById('exportHtml'), L.exportHtml);
           if (L.exportHtmlTitle && $('exportHtml')) $('exportHtml').title = L.exportHtmlTitle;
-          $('copySvg').textContent = L.copySvg;
+          setLabel($('copySvg'), L.copySvg);
           $('copySvg').title = L.copySvgTitle;
-          $('copyPng').textContent = L.copyPng;
+          setLabel($('copyPng'), L.copyPng);
           $('copyPng').title = L.copyPngTitle;
           prevItem.title = L.prevTitle;
           nextItem.title = L.nextTitle;
-          spinner.textContent = L.rendering;
+          setLabel(spinner, L.rendering);
           settingsToggle.title = L.settingsTitle;
           findInput.placeholder = L.findPlaceholder;
           $('findPrev').title = L.findPrev;
           $('findNext').title = L.findNext;
           $('findClose').title = L.findClose;
-          emptyBox.textContent = L.empty;
+          setLabel(emptyBox, L.empty);
           if (L.walkthroughHint) {
             ds.walkthroughHint = L.walkthroughHint;
             updateWalkthroughHud();

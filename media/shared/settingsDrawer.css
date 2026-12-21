@@ -2,7 +2,8 @@
   position: fixed;
   inset: 0;
   z-index: 30;
-  background: rgba(0, 0, 0, 0.25);
+  background: rgb(0 0 0 / 0.32);
+  backdrop-filter: blur(2px);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.2s ease, visibility 0.2s;
@@ -24,8 +25,8 @@
   z-index: 31;
   box-sizing: border-box;
   background-color: var(--vscode-sideBar-background, var(--vscode-editorWidget-background, var(--vscode-editor-background)));
-  border-left: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
-  box-shadow: -8px 0 24px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36));
+  border-left: 1px solid var(--dg-border, rgba(128, 128, 128, 0.35));
+  box-shadow: -24px 0 48px -16px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36));
   color: var(--vscode-foreground);
   fill: var(--vscode-icon-foreground, var(--vscode-foreground));
   font-family: var(--vscode-font-family);
@@ -37,7 +38,7 @@
 }
 
 #settingsWidget.transition {
-  transition: transform 0.2s ease, visibility 0.2s;
+  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1), visibility 0.28s;
 }
 
 #settingsWidget.active {
@@ -59,24 +60,28 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px 12px 20px;
-  border-bottom: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 10px 12px 10px 20px;
+  border-bottom: 1px solid var(--dg-border, rgba(128, 128, 128, 0.35));
 }
 
 #settingsHeader h2 {
   flex: 1 1 auto;
   margin: 0;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 650;
+  letter-spacing: -0.01em;
   line-height: 28px;
 }
 
 #settingsLangQuick {
   display: inline-flex;
+  gap: 2px;
   padding: 2px;
-  border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
-  border-radius: 6px;
-  background-color: var(--vscode-editor-background);
+  border: 1px solid var(--dg-border, rgba(128, 128, 128, 0.35));
+  border-radius: var(--dg-radius-sm, 6px);
+  background-color: var(--dg-muted, var(--vscode-editor-background));
 }
 
 #settingsLangQuick button {
@@ -98,8 +103,9 @@
 }
 
 #settingsLangQuick button.selected {
-  background-color: var(--vscode-button-background, #007acc);
-  color: var(--vscode-button-foreground, #ffffff);
+  background-color: var(--dg-background, var(--vscode-editor-background));
+  color: var(--vscode-foreground);
+  box-shadow: var(--dg-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.15));
 }
 
 #settingsClose {
@@ -154,7 +160,8 @@
   justify-content: space-between;
   gap: 10px;
   padding: 12px 20px;
-  border-top: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
+  border-top: 1px solid var(--dg-border, rgba(128, 128, 128, 0.35));
+  background: var(--dg-muted, transparent);
 }
 
 .settingsSection {
@@ -164,12 +171,22 @@
 }
 
 .settingsSection h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0;
   color: var(--vscode-descriptionForeground);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.settingsSection h3::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--dg-border, rgba(128, 128, 128, 0.25));
 }
 
 .settingsRow {
@@ -190,10 +207,10 @@
   display: inline-flex;
   flex-wrap: wrap;
   gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
-  border-radius: 7px;
-  background-color: var(--vscode-editor-background);
+  padding: 3px;
+  border: 1px solid var(--dg-border, rgba(128, 128, 128, 0.35));
+  border-radius: var(--dg-radius-md, 8px);
+  background-color: var(--dg-muted, var(--vscode-editor-background));
 }
 
 .settingsSegment {
@@ -206,6 +223,7 @@
   font: inherit;
   font-size: 12.5px;
   cursor: pointer;
+  transition: background-color var(--dg-fast, 0.12s) ease, color var(--dg-fast, 0.12s) ease, box-shadow var(--dg-fast, 0.12s) ease;
 }
 
 .settingsSegment:hover {
@@ -213,9 +231,10 @@
 }
 
 .settingsSegment.selected {
-  background-color: var(--vscode-button-secondaryBackground, rgba(128, 128, 128, 0.25));
-  color: var(--vscode-button-secondaryForeground, var(--vscode-foreground));
+  background-color: var(--dg-background, var(--vscode-editor-background));
+  color: var(--vscode-foreground);
   font-weight: 600;
+  box-shadow: var(--dg-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.15)), 0 0 0 1px var(--dg-border, transparent);
 }
 
 .settingsChoices {
@@ -228,21 +247,24 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 32px;
+  height: 34px;
   padding: 0 12px;
-  border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
-  border-radius: 8px;
+  border: 1px solid var(--dg-border, rgba(128, 128, 128, 0.35));
+  border-radius: var(--dg-radius-md, 8px);
   background-color: var(--vscode-editor-background);
   cursor: pointer;
+  transition: border-color var(--dg-fast, 0.12s) ease, background-color var(--dg-fast, 0.12s) ease, box-shadow var(--dg-fast, 0.12s) ease;
 }
 
 .settingsChoice:hover {
-  border-color: var(--vscode-focusBorder, #007acc);
+  border-color: var(--dg-border-strong, var(--vscode-focusBorder, #007acc));
+  box-shadow: var(--dg-shadow-xs, none);
 }
 
 .settingsChoice.selected {
-  border-color: var(--vscode-focusBorder, #007acc);
-  background-color: color-mix(in srgb, var(--vscode-focusBorder, #007acc) 16%, var(--vscode-editor-background));
+  border-color: var(--dg-ring, var(--vscode-focusBorder, #007acc));
+  background-color: color-mix(in srgb, var(--vscode-focusBorder, #007acc) 12%, var(--vscode-editor-background));
+  box-shadow: 0 0 0 1px var(--dg-ring, var(--vscode-focusBorder, #007acc));
 }
 
 .settingsChoice input[type='radio'] {
@@ -277,10 +299,11 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
-  border-radius: 8px;
+  padding: 14px;
+  border: 1px solid var(--dg-border, rgba(128, 128, 128, 0.35));
+  border-radius: var(--dg-radius-lg, 10px);
   background-color: var(--vscode-editor-background);
+  box-shadow: var(--dg-shadow-xs, none);
 }
 
 .settingsGrid {
@@ -310,10 +333,12 @@
   font-size: 12px;
   outline: none;
   user-select: text;
+  transition: border-color var(--dg-fast, 0.12s) ease, box-shadow var(--dg-fast, 0.12s) ease;
 }
 
 .settingsInput:focus {
   border-color: var(--vscode-focusBorder, #007acc);
+  box-shadow: 0 0 0 3px var(--dg-ring-soft, transparent);
 }
 
 .settingsInput:disabled {
@@ -368,7 +393,13 @@
 }
 
 .settingsBadge.ready {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
   color: var(--vscode-testing-iconPassed, #2ea043);
+  background: var(--dg-success-soft, transparent);
   font-weight: 600;
 }
 
@@ -379,19 +410,23 @@
 }
 
 .settingsActionBtn {
-  height: 25px;
+  height: 26px;
   padding: 0 10px;
-  border: 1px solid var(--vscode-button-border, var(--vscode-panel-border, rgba(128, 128, 128, 0.35)));
-  border-radius: 5px;
-  background-color: var(--vscode-button-secondaryBackground);
-  color: var(--vscode-button-secondaryForeground);
+  border: 1px solid var(--dg-border, var(--vscode-panel-border, rgba(128, 128, 128, 0.35)));
+  border-radius: var(--dg-radius-sm, 6px);
+  background-color: var(--vscode-editor-background);
+  color: var(--vscode-foreground);
   font: inherit;
   font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
+  box-shadow: var(--dg-shadow-xs, none);
+  transition: background-color var(--dg-fast, 0.12s) ease, border-color var(--dg-fast, 0.12s) ease;
 }
 
 .settingsActionBtn:hover:not(:disabled) {
-  background-color: var(--vscode-button-secondaryHoverBackground);
+  background-color: var(--dg-accent, var(--vscode-button-secondaryHoverBackground));
+  border-color: var(--dg-border-strong, transparent);
 }
 
 .settingsActionBtn:disabled {
@@ -401,11 +436,25 @@
 
 .settingsActionBtn.danger {
   color: var(--vscode-errorForeground, #f14c4c);
+  border-color: color-mix(in srgb, var(--vscode-errorForeground, #f14c4c) 35%, transparent);
+}
+
+.settingsActionBtn.danger:hover:not(:disabled) {
+  background-color: var(--dg-destructive-soft, rgba(241, 76, 76, 0.12));
 }
 
 #settingsWidget button:focus-visible,
 #settingsWidget input[type='checkbox']:focus-visible,
-#settingsWidget input[type='radio']:focus-visible {
-  outline: 1.5px solid var(--vscode-focusBorder, #007acc);
+#settingsWidget input[type='radio']:focus-visible,
+#settingsWidget select:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder, #007acc);
   outline-offset: 2px;
+}
+
+.settingsSelect {
+  transition: border-color var(--dg-fast, 0.12s) ease;
+}
+
+.settingsSelect:hover {
+  border-color: var(--dg-border-strong, var(--vscode-focusBorder));
 }

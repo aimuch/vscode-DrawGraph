@@ -1429,13 +1429,14 @@ export class DrawioEditorProvider implements vscode.CustomTextEditorProvider {
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="${csp}">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="${mediaUri('shared', 'tokens.css')}" rel="stylesheet">
   <link href="${mediaUri('drawio', 'main.css')}" rel="stylesheet">
   <link href="${mediaUri('shared', 'settingsDrawer.css')}" rel="stylesheet">
 </head>
 <body>
   <div id="status" data-loading="${loadingText}" data-fail="${failText}">
     <span id="statusText">${loadingText}</span>
-    <button id="retryBtn" type="button" hidden>${retryText}</button>
+    <button id="retryBtn" class="dg-btn dg-btn--primary" type="button" hidden>${retryText}</button>
   </div>
   <!-- main.js sets src only after its message listener is in place: a cached draw.io can
        otherwise send its first handshake message before anyone is listening. -->

@@ -65,6 +65,7 @@ export class SettingsPanelManager {
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="${csp}">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="${sharedUri('tokens.css')}" rel="stylesheet">
   <link href="${sharedUri('settingsDrawer.css')}" rel="stylesheet">
 </head>
 <body>

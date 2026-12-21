@@ -25,47 +25,52 @@ body {
   inset: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   align-items: center;
   justify-content: center;
   padding: 2em;
   text-align: center;
   font-family: var(--vscode-font-family);
-  color: var(--vscode-descriptionForeground);
+  font-size: 13px;
+  color: var(--dg-muted-foreground, var(--vscode-descriptionForeground));
+  animation: dg-fade-up 240ms var(--dg-ease, ease);
 }
 
 #status.error {
   color: var(--vscode-errorForeground);
 }
 
+#statusText {
+  max-width: 520px;
+  line-height: 1.55;
+}
+
 #status:not(.error)::before {
   content: '';
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  border: 2.5px solid rgba(128, 128, 128, 0.25);
+  border: 2.5px solid var(--dg-border, rgba(128, 128, 128, 0.25));
   border-top-color: var(--vscode-progressBar-background, #007acc);
-  animation: drawgraph-spin 0.8s linear infinite;
+  animation: drawgraph-spin 0.75s linear infinite;
+}
+
+#status.error::before {
+  content: '';
+  width: 40px;
+  height: 40px;
+  border-radius: var(--dg-radius-xl, 14px);
+  background-color: var(--dg-destructive-soft, rgba(241, 76, 76, 0.12));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e5484d' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0'/%3E%3Cpath d='M12 16h.01'/%3E%3C/svg%3E");
+  background-size: 22px 22px;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 @keyframes drawgraph-spin {
   to {
     transform: rotate(360deg);
   }
-}
-
-#retryBtn {
-  padding: 6px 14px;
-  border: 1px solid var(--vscode-button-border, transparent);
-  border-radius: 2px;
-  color: var(--vscode-button-foreground);
-  background: var(--vscode-button-background);
-  font: inherit;
-  cursor: pointer;
-}
-
-#retryBtn:hover {
-  background: var(--vscode-button-hoverBackground);
 }
 
 [hidden] {

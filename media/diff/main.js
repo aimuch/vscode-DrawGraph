@@ -9,6 +9,17 @@
   const mermaid = window.mermaid;
 
   const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+  /**
+   * Set a button's text while keeping its icon (text lives in `.btn-label`).
+   * @param {Element | null | undefined} el
+   * @param {string | undefined} text
+   */
+  const setLabel = (el, text) => {
+    if (!el || typeof text !== 'string') return;
+    const target = el.querySelector('.btn-label');
+    if (target) target.textContent = text;
+    else el.textContent = text;
+  };
   const diffStage = $('diffStage');
   const sideView = $('sideView');
   const overlayView = $('overlayView');
@@ -119,6 +130,7 @@
     document.querySelectorAll('.diffModes button').forEach((b) => {
       const btn = /** @type {HTMLButtonElement} */ (b);
       btn.classList.toggle('active', btn.dataset.mode === next);
+      btn.setAttribute('aria-selected', btn.dataset.mode === next ? 'true' : 'false');
     });
     sideView.hidden = next !== 'side';
     overlayView.hidden = next === 'side';
@@ -319,6 +331,7 @@
   pixelDiffBtn.addEventListener('click', () => {
     pixelDiffActive = !pixelDiffActive;
     pixelDiffBtn.classList.toggle('active', pixelDiffActive);
+    pixelDiffBtn.setAttribute('aria-pressed', pixelDiffActive ? 'true' : 'false');
     if (pixelDiffActive) {
       void computePixelDiff();
     } else {
@@ -424,16 +437,16 @@
       const modeBtns = document.querySelectorAll('.diffModes button');
       modeBtns.forEach((b) => {
         const btn = /** @type {HTMLButtonElement} */ (b);
-        if (btn.dataset.mode === 'side' && L.side) btn.textContent = L.side;
-        if (btn.dataset.mode === 'swipe' && L.swipe) btn.textContent = L.swipe;
-        if (btn.dataset.mode === 'onion' && L.onion) btn.textContent = L.onion;
+        if (btn.dataset.mode === 'side') setLabel(btn, L.side);
+        if (btn.dataset.mode === 'swipe') setLabel(btn, L.swipe);
+        if (btn.dataset.mode === 'onion') setLabel(btn, L.onion);
       });
       if (L.zoomOut) $('zoomOutBtn').title = L.zoomOut;
       if (L.zoomReset) zoomResetBtn.title = L.zoomReset;
       if (L.zoomIn) $('zoomInBtn').title = L.zoomIn;
-      if (L.fit) $('fitBtn').textContent = L.fit;
+      setLabel($('fitBtn'), L.fit);
       if (L.opacity) $('lblOpacity').textContent = L.opacity;
-      if (L.pixelDiff) pixelDiffBtn.textContent = L.pixelDiff;
+      setLabel(pixelDiffBtn, L.pixelDiff);
       if (L.emptyText) emptyLabel = L.emptyText;
     } else if (msg.emptyText) {
       emptyLabel = msg.emptyText;
@@ -441,7 +454,7 @@
 
     gitRefBtn.hidden = !msg.isGit;
     if (msg.isGit && msg.gitRef) {
-      gitRefBtn.textContent = `${msg.gitRef} ▾`;
+      setLabel(gitRefBtn, msg.gitRef);
     }
 
     if (fileQueueWrap && fileQueueSelect) {

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Unified webview design system**: New shared `media/shared/tokens.css` maps shadcn-style semantic roles (background, muted, accent, popover, ring, destructive…) and an Ingot radius/elevation scale onto the active VS Code theme, so every panel stays native in light, dark and high-contrast themes.
+- **Icon toolbar for Diagram Preview**: Inline Ingot stroke icons, a joined zoom button group, toggle states with tinted accents, and labels that collapse progressively into icon-only buttons on narrow panels.
+- **Keyboard-accessible Export menu**: Icons per format, `↑`/`↓`/`Home`/`End` roving focus, `Esc` to close and return focus, and open-from-keyboard via `↓`.
+- **Refined floating surfaces**: Glass find bar with focus ring, pill-shaped walkthrough HUD with play/stop icon states, presentation HUD, framed minimap, destructive-style syntax error alert and a proper empty state.
+- **AI Diagram Studio polish**: Segmented mode tabs, gradient brand mark, provider status dot, card-style starter prompts with staggered entrance, composer card with focus ring and keyboard hint, icon action buttons with success feedback, spinner status banner and severity-coded findings.
+- **Visual Diff polish**: Segmented mode switcher with icons, grouped file queue and zoom controls, color-coded Before/After badges, dotted canvas and a larger swipe handle.
+- **Settings drawer & draw.io loader**: Smoother drawer easing, segmented controls with raised selection, section dividers, focus rings on inputs, and an iconified load-error state.
+
 ## 0.6.0
 
 - **D2 (`.d2`) Modern Architecture Diagram Language Support**: Full first-class support for D2 (`syntaxes/d2.tmLanguage.json`, language configuration, snippets, zero-dependency offline container/node/edge/SQL-table SVG renderer + optional local `d2` CLI via `drawGraph.d2.path`), integrated across live preview, Markdown ```` ```d2 ```` fences, Document Outline, static linter, Diagram Explorer, Visual Diff, AI Diagram Studio, and `DrawGraph: New D2 Architecture Diagram`.

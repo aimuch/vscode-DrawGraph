@@ -19,244 +19,307 @@ body {
   overflow: hidden;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- Header ---------- */
 #studioHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.22));
-  background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+  gap: 10px;
+  height: 48px;
+  padding: 0 10px 0 14px;
+  border-bottom: 1px solid var(--dg-border);
+  background: var(--dg-surface);
 }
 
 .brandTitle {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  min-width: 0;
   font-weight: 600;
   font-size: 13px;
 }
 
+#headerTitleText {
+  white-space: nowrap;
+}
+
 .sparkleIcon {
-  font-size: 14px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--dg-radius-sm);
+  color: var(--dg-on-accent);
+  background: linear-gradient(135deg, var(--dg-ai), color-mix(in srgb, var(--dg-info) 85%, var(--dg-ai)));
+  box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--dg-ai) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+
+.sparkleIcon .dg-icon {
+  width: 15px;
+  height: 15px;
 }
 
 .providerBadge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
+  gap: 6px;
+  min-width: 0;
+  max-width: 240px;
+  height: 22px;
+  padding: 0 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: var(--dg-radius-full);
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
-  background: var(--vscode-badge-background);
-  color: var(--vscode-badge-foreground);
-  border: 1px solid transparent;
+  background: var(--dg-muted);
+  color: var(--dg-foreground);
+  border: 1px solid var(--dg-border);
+  transition: border-color var(--dg-fast) var(--dg-ease), background-color var(--dg-fast) var(--dg-ease);
+}
+
+.providerBadge::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dg-success);
+  box-shadow: 0 0 0 2px var(--dg-success-soft);
+}
+
+.providerBadge:hover {
+  border-color: var(--dg-border-strong);
+  background: var(--dg-accent);
 }
 
 .providerBadge.needsKey {
-  background: rgba(217, 119, 6, 0.18);
-  color: var(--vscode-editorWarning-foreground, #f59e0b);
-  border-color: rgba(217, 119, 6, 0.45);
+  background: var(--dg-warning-soft);
+  color: var(--dg-warning);
+  border-color: color-mix(in srgb, var(--dg-warning) 45%, transparent);
+}
+
+.providerBadge.needsKey::before {
+  background: var(--dg-warning);
+  box-shadow: 0 0 0 2px var(--dg-warning-soft);
 }
 
 .headerActions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
-.ghostBtn {
-  background: transparent;
-  color: var(--vscode-foreground);
-  border: 1px solid transparent;
-  border-radius: 5px;
-  padding: 4px 8px;
-  cursor: pointer;
-  font-size: 13px;
-}
-
-.ghostBtn:hover {
-  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.16));
-}
-
+/* ---------- Mode tabs (shadcn Tabs) ---------- */
 #modeBar {
   display: flex;
-  gap: 4px;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.2));
+  gap: 2px;
+  margin: 10px 12px 0;
+  padding: 3px;
+  border-radius: var(--dg-radius-md);
+  background: var(--dg-muted);
+  border: 1px solid var(--dg-border);
   overflow-x: auto;
+  scrollbar-width: none;
+}
+
+#modeBar::-webkit-scrollbar {
+  display: none;
 }
 
 .modeTab {
-  background: transparent;
-  color: var(--vscode-descriptionForeground);
+  flex: 1 0 auto;
+  height: 28px;
+  padding: 0 12px;
   border: 1px solid transparent;
-  border-radius: 6px;
-  padding: 5px 10px;
+  border-radius: calc(var(--dg-radius-md) - 3px);
+  background: transparent;
+  color: var(--dg-muted-foreground);
+  font: inherit;
   font-size: 12px;
   font-weight: 500;
-  cursor: pointer;
   white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dg-fast) var(--dg-ease),
+    color var(--dg-fast) var(--dg-ease),
+    box-shadow var(--dg-fast) var(--dg-ease);
 }
 
 .modeTab:hover {
-  color: var(--vscode-foreground);
-  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.12));
+  color: var(--dg-foreground);
 }
 
 .modeTab.active {
-  background: var(--vscode-button-background);
-  color: var(--vscode-button-foreground);
+  background: var(--dg-background);
+  border-color: var(--dg-border);
+  color: var(--dg-foreground);
+  font-weight: 600;
+  box-shadow: var(--dg-shadow-sm);
 }
 
+.modeTab:focus-visible {
+  outline: none;
+  border-color: var(--dg-ring);
+  box-shadow: 0 0 0 2px var(--dg-ring-soft);
+}
+
+/* ---------- Context bar ---------- */
 #contextBar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
-  padding: 6px 14px;
+  gap: 8px 14px;
+  padding: 10px 14px;
   font-size: 12px;
-  border-bottom: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.16));
-  background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
+  border-bottom: 1px solid var(--dg-border);
 }
 
 .ctxItem {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .ctxLabel,
 #lblFormat {
-  color: var(--vscode-descriptionForeground);
+  color: var(--dg-muted-foreground);
 }
 
 #formatSelect,
 #pageSelect {
-  background: var(--vscode-dropdown-background);
-  color: var(--vscode-dropdown-foreground);
-  border: 1px solid var(--vscode-dropdown-border, rgba(128, 128, 128, 0.3));
-  border-radius: 4px;
-  padding: 2px 6px;
+  height: 26px;
+  padding: 0 8px;
+  background: var(--vscode-dropdown-background, var(--dg-input));
+  color: var(--vscode-dropdown-foreground, var(--dg-foreground));
+  border: 1px solid var(--vscode-dropdown-border, var(--dg-border-strong));
+  border-radius: var(--dg-radius-sm);
+  font: inherit;
   font-size: 12px;
+  cursor: pointer;
+  transition: border-color var(--dg-fast) var(--dg-ease), box-shadow var(--dg-fast) var(--dg-ease);
+}
+
+#formatSelect:focus-visible,
+#pageSelect:focus-visible {
+  outline: none;
+  border-color: var(--dg-ring);
+  box-shadow: 0 0 0 3px var(--dg-ring-soft);
 }
 
 .guidelinesBadge {
-  padding: 2px 8px;
-  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--dg-radius-full);
+  font: inherit;
   font-size: 11px;
   cursor: pointer;
-  background: rgba(128, 128, 128, 0.12);
-  color: var(--vscode-descriptionForeground);
-  border: 1px dashed rgba(128, 128, 128, 0.45);
-}
-
-.guidelinesBadge.is-loaded {
-  background: rgba(16, 185, 129, 0.16);
-  color: var(--vscode-testing-iconPassed, #10b981);
-  border: 1px solid rgba(16, 185, 129, 0.38);
+  background: transparent;
+  color: var(--dg-muted-foreground);
+  border: 1px dashed var(--dg-border-strong);
+  transition: all var(--dg-fast) var(--dg-ease);
 }
 
 .guidelinesBadge:hover {
-  filter: brightness(1.12);
+  color: var(--dg-foreground);
+  border-color: var(--dg-ring);
+  background: var(--dg-muted);
 }
 
-#versionHistoryBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.18));
-  background: rgba(128, 128, 128, 0.05);
-}
-
-.versionPill {
-  background: transparent;
-  color: var(--vscode-descriptionForeground);
-  border: 1px solid rgba(128, 128, 128, 0.3);
-  border-radius: 999px;
-  padding: 2px 8px;
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.versionPill.active {
-  background: var(--vscode-button-background);
-  color: var(--vscode-button-foreground);
-  border-color: transparent;
-  font-weight: 600;
-}
-
-.previewZoomBar {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  margin-left: 4px;
-}
-
-.previewZoomBar button {
-  background: transparent;
-  color: var(--vscode-foreground);
-  border: 1px solid rgba(128, 128, 128, 0.28);
-  border-radius: 4px;
-  padding: 2px 6px;
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.previewZoomBar button:hover {
-  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.18));
+.guidelinesBadge.is-loaded {
+  background: var(--dg-success-soft);
+  color: var(--dg-success);
+  border: 1px solid color-mix(in srgb, var(--dg-success) 40%, transparent);
 }
 
 .targetBadge {
-  padding: 2px 7px;
-  border-radius: 4px;
-  background: rgba(128, 128, 128, 0.14);
-  font-family: var(--vscode-editor-font-family, monospace);
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: var(--dg-radius-xs);
+  border: 1px solid var(--dg-border);
+  background: var(--dg-muted);
+  font-family: var(--dg-font-mono);
   font-size: 11.5px;
 }
 
 .targetBadge.hasError {
-  background: rgba(220, 38, 38, 0.16);
-  color: var(--vscode-errorForeground, #ef4444);
+  background: var(--dg-destructive-soft);
+  border-color: color-mix(in srgb, var(--dg-destructive) 40%, transparent);
+  color: var(--dg-destructive);
 }
 
 .ctxCheckbox {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   cursor: pointer;
 }
 
+.ctxCheckbox input {
+  margin: 0;
+  accent-color: var(--dg-primary);
+}
+
+/* ---------- Optimize presets ---------- */
 #optimizePresetsBar {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.16));
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--dg-border);
 }
 
 .presetPill {
-  background: rgba(128, 128, 128, 0.12);
-  color: var(--vscode-foreground);
-  border: 1px solid rgba(128, 128, 128, 0.25);
-  border-radius: 999px;
-  padding: 3px 10px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: var(--dg-radius-full);
+  border: 1px solid var(--dg-border);
+  background: transparent;
+  color: var(--dg-muted-foreground);
+  font: inherit;
   font-size: 11.5px;
   cursor: pointer;
+  transition: all var(--dg-fast) var(--dg-ease);
+}
+
+.presetPill:hover {
+  color: var(--dg-foreground);
+  background: var(--dg-muted);
+  border-color: var(--dg-border-strong);
 }
 
 .presetPill.active {
-  background: var(--vscode-button-secondaryBackground, rgba(59, 130, 246, 0.22));
-  border-color: var(--vscode-focusBorder, #3b82f6);
+  background: var(--dg-primary-soft);
+  border-color: color-mix(in srgb, var(--dg-primary) 55%, transparent);
+  color: var(--dg-foreground);
   font-weight: 600;
 }
 
+.presetPill:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--dg-ring-soft);
+  border-color: var(--dg-ring);
+}
+
+/* ---------- Main ---------- */
 #studioMain {
   flex: 1;
   overflow-y: auto;
-  padding: 14px;
+  padding: 16px 14px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -264,88 +327,241 @@ body {
 
 .welcomeHero {
   text-align: center;
-  padding: 18px 12px 10px;
+  padding: 22px 12px 6px;
+  animation: dg-fade-up 260ms var(--dg-ease);
 }
 
 .welcomeSparkle {
-  font-size: 26px;
-  margin-bottom: 6px;
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 12px;
+  border-radius: var(--dg-radius-xl);
+  color: var(--dg-ai);
+  background: radial-gradient(120% 120% at 30% 20%, color-mix(in srgb, var(--dg-ai) 26%, transparent), color-mix(in srgb, var(--dg-info) 10%, transparent));
+  border: 1px solid color-mix(in srgb, var(--dg-ai) 30%, transparent);
+  box-shadow: 0 8px 24px -10px color-mix(in srgb, var(--dg-ai) 60%, transparent);
 }
 
 .welcomeHero h2 {
   margin: 0 0 6px;
-  font-size: 15px;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 .welcomeHero p {
-  margin: 0;
-  color: var(--vscode-descriptionForeground);
-  font-size: 12px;
+  max-width: 460px;
+  margin: 0 auto;
+  color: var(--dg-muted-foreground);
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
 .starterChips {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+  margin-top: 16px;
 }
 
 .starterChip {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
   text-align: left;
-  padding: 8px 11px;
-  border-radius: 7px;
-  border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.24));
-  background: var(--vscode-sideBar-background, rgba(128, 128, 128, 0.06));
-  color: var(--vscode-foreground);
-  cursor: pointer;
+  padding: 11px 12px;
+  border-radius: var(--dg-radius-lg);
+  border: 1px solid var(--dg-border);
+  background: var(--dg-surface);
+  color: var(--dg-foreground);
+  font: inherit;
   font-size: 12px;
+  line-height: 1.45;
+  cursor: pointer;
+  opacity: 0;
+  animation: dg-fade-up 280ms var(--dg-ease) forwards;
+  transition:
+    border-color var(--dg-fast) var(--dg-ease),
+    background-color var(--dg-fast) var(--dg-ease),
+    box-shadow var(--dg-fast) var(--dg-ease),
+    transform var(--dg-fast) var(--dg-ease);
+}
+
+.starterChip:nth-child(2) {
+  animation-delay: 40ms;
+}
+.starterChip:nth-child(3) {
+  animation-delay: 80ms;
+}
+.starterChip:nth-child(4) {
+  animation-delay: 120ms;
+}
+.starterChip:nth-child(5) {
+  animation-delay: 160ms;
 }
 
 .starterChip:hover {
-  border-color: var(--vscode-focusBorder, #3b82f6);
-  background: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.12));
+  border-color: color-mix(in srgb, var(--dg-ai) 45%, var(--dg-border));
+  box-shadow: var(--dg-shadow-sm);
+  transform: translateY(-1px);
+}
+
+.starterChip:focus-visible {
+  outline: none;
+  border-color: var(--dg-ring);
+  box-shadow: 0 0 0 3px var(--dg-ring-soft);
+}
+
+.chipLabel {
+  color: var(--dg-foreground);
 }
 
 .chipFormatTag {
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
+  letter-spacing: 0.06em;
   padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--vscode-badge-background);
-  color: var(--vscode-badge-foreground);
+  border-radius: var(--dg-radius-xs);
+  background: var(--dg-ai-soft);
+  color: var(--dg-ai);
   flex-shrink: 0;
 }
 
 .statusBanner {
-  padding: 8px 12px;
-  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--dg-radius-md);
   font-size: 12px;
-  background: rgba(59, 130, 246, 0.14);
-  border: 1px solid rgba(59, 130, 246, 0.35);
+  background: var(--dg-info-soft);
+  border: 1px solid color-mix(in srgb, var(--dg-info) 32%, transparent);
+  animation: dg-fade-up var(--dg-base) var(--dg-ease);
+}
+
+.statusBanner::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.75px solid color-mix(in srgb, var(--dg-info) 30%, transparent);
+  border-top-color: var(--dg-info);
+  animation: dg-spin 0.7s linear infinite;
 }
 
 .errorBanner {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: flex-start;
   gap: 10px;
-  padding: 9px 12px;
-  border-radius: 6px;
+  padding: 10px 10px 10px 12px;
+  border-radius: var(--dg-radius-md);
   font-size: 12px;
-  background: rgba(220, 38, 38, 0.14);
-  border: 1px solid rgba(220, 38, 38, 0.42);
-  color: var(--vscode-errorForeground, #ef4444);
+  line-height: 1.5;
+  background: var(--dg-destructive-soft);
+  border: 1px solid color-mix(in srgb, var(--dg-destructive) 40%, transparent);
+  color: var(--dg-foreground);
+  white-space: pre-wrap;
+  animation: dg-fade-up var(--dg-base) var(--dg-ease);
+}
+
+.errorBanner .bannerIcon {
+  display: inline-flex;
+  padding-top: 1px;
+  color: var(--dg-destructive);
+}
+
+#errorText {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- Result card ---------- */
+#diagramOutputSection {
+  border: 1px solid var(--dg-border);
+  border-radius: var(--dg-radius-lg);
+  overflow: hidden;
+  background: var(--dg-surface);
+  box-shadow: var(--dg-shadow-xs);
+  animation: dg-fade-up var(--dg-base) var(--dg-ease);
+}
+
+#versionHistoryBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--dg-border);
+  background: var(--dg-muted);
+}
+
+.versionPill {
+  height: 22px;
+  padding: 0 9px;
+  background: transparent;
+  color: var(--dg-muted-foreground);
+  border: 1px solid var(--dg-border);
+  border-radius: var(--dg-radius-full);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all var(--dg-fast) var(--dg-ease);
+}
+
+.versionPill:hover {
+  color: var(--dg-foreground);
+  border-color: var(--dg-border-strong);
+}
+
+.versionPill.active {
+  background: var(--dg-primary);
+  color: var(--dg-primary-foreground);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.versionDiffBtn {
+  margin-left: auto;
+}
+
+.findingTitle {
+  font-weight: 600;
+}
+
+.findingSubject {
+  font-family: var(--dg-font-mono);
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: var(--dg-radius-xs);
+  background: var(--dg-muted);
+  color: var(--dg-muted-foreground);
+}
+
+.previewFallbackMsg,
+.previewErrorText {
+  display: inline-block;
+  max-width: 520px;
+  margin: 24px auto;
+  padding: 10px 14px;
+  border-radius: var(--dg-radius-md);
+  border: 1px dashed var(--dg-border-strong);
+  color: var(--dg-muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
   white-space: pre-wrap;
 }
 
-#diagramOutputSection {
-  border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.26));
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
+.previewErrorText {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--dg-destructive) 40%, transparent);
+  background: var(--dg-destructive-soft);
+  color: var(--dg-foreground);
+  font-family: var(--dg-font-mono);
 }
 
 .outputHeader {
@@ -354,8 +570,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 10px;
-  border-bottom: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.2));
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--dg-border);
 }
 
 .outputTabs,
@@ -366,58 +582,46 @@ body {
   gap: 6px;
 }
 
-.outTab {
-  background: transparent;
-  color: var(--vscode-descriptionForeground);
-  border: 1px solid transparent;
-  border-radius: 5px;
-  padding: 4px 9px;
+.outTabs {
+  padding: 2px;
+}
+
+.outTabs > button {
+  height: 22px;
   font-size: 11.5px;
-  cursor: pointer;
 }
 
-.outTab.active {
-  background: rgba(128, 128, 128, 0.18);
-  color: var(--vscode-foreground);
-  font-weight: 600;
+.previewZoomBar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 2px;
 }
 
-.primaryActionBtn {
-  background: var(--vscode-button-background);
-  color: var(--vscode-button-foreground);
-  border: none;
-  border-radius: 5px;
-  padding: 4px 10px;
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
+#studioZoomReset {
+  min-width: 46px;
+  font-variant-numeric: tabular-nums;
 }
 
-.primaryActionBtn:hover {
-  background: var(--vscode-button-hoverBackground);
+.dg-btn.is-done {
+  background: var(--dg-success-soft);
+  border-color: color-mix(in srgb, var(--dg-success) 45%, transparent);
+  color: var(--dg-success);
 }
 
-.secondaryActionBtn {
-  background: var(--vscode-button-secondaryBackground, rgba(128, 128, 128, 0.18));
-  color: var(--vscode-button-secondaryForeground, var(--vscode-foreground));
-  border: 1px solid rgba(128, 128, 128, 0.25);
-  border-radius: 5px;
-  padding: 4px 9px;
-  font-size: 11.5px;
-  cursor: pointer;
-}
-
-.secondaryActionBtn:hover {
-  background: var(--vscode-button-secondaryHoverBackground, rgba(128, 128, 128, 0.28));
+.dg-btn.is-done .dg-icon {
+  color: var(--dg-success);
 }
 
 .previewCanvas {
-  min-height: 200px;
-  max-height: 440px;
+  min-height: 220px;
+  max-height: 460px;
   overflow: auto;
-  padding: 14px;
+  padding: 16px;
   text-align: center;
-  background: var(--vscode-editor-background);
+  background-color: var(--dg-background);
+  background-image: radial-gradient(circle at 1px 1px, var(--dg-border) 1px, transparent 0);
+  background-size: 16px 16px;
 }
 
 .previewCanvas svg {
@@ -427,24 +631,26 @@ body {
 
 .sourceCodeView {
   margin: 0;
-  padding: 12px;
-  max-height: 360px;
+  padding: 14px;
+  max-height: 380px;
   overflow: auto;
-  font-family: var(--vscode-editor-font-family, Menlo, Consolas, monospace);
+  font-family: var(--dg-font-mono);
   font-size: 12px;
-  line-height: 1.45;
+  line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
-  background: var(--vscode-textCodeBlock-background, rgba(128, 128, 128, 0.08));
+  background: var(--vscode-textCodeBlock-background, var(--dg-muted));
 }
 
+/* ---------- Findings ---------- */
 .findingsSection {
-  margin-top: 10px;
+  margin-top: 4px;
 }
 
 .findingsSection h3 {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   font-size: 13px;
+  font-weight: 600;
 }
 
 .findingsList {
@@ -454,116 +660,135 @@ body {
 }
 
 .findingCard {
-  padding: 9px 11px;
-  border-radius: 6px;
-  border-left: 3px solid #64748b;
-  background: rgba(128, 128, 128, 0.08);
+  --sev: var(--dg-muted-foreground);
+  padding: 10px 12px;
+  border-radius: var(--dg-radius-md);
+  border: 1px solid var(--dg-border);
+  border-left: 3px solid var(--sev);
+  background: var(--dg-surface);
+  animation: dg-fade-up var(--dg-base) var(--dg-ease);
 }
 
 .findingCard.sev-high {
-  border-left-color: #ef4444;
-  background: rgba(239, 68, 68, 0.09);
+  --sev: var(--dg-destructive);
 }
 
 .findingCard.sev-medium {
-  border-left-color: #f59e0b;
-  background: rgba(245, 158, 11, 0.09);
+  --sev: var(--dg-warning);
 }
 
 .findingCard.sev-low {
-  border-left-color: #3b82f6;
-  background: rgba(59, 130, 246, 0.09);
+  --sev: var(--dg-info);
 }
 
 .findingHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  font-weight: 500;
 }
 
 .sevBadge {
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: rgba(128, 128, 128, 0.25);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: var(--dg-radius-xs);
+  color: var(--sev, var(--dg-muted-foreground));
+  background: color-mix(in srgb, var(--sev, var(--dg-muted-foreground)) 15%, transparent);
 }
 
 .sevBadge.sev-high {
-  background: rgba(239, 68, 68, 0.24);
-  color: #f87171;
+  --sev: var(--dg-destructive);
 }
 
 .sevBadge.sev-medium {
-  background: rgba(245, 158, 11, 0.24);
-  color: #fbbf24;
+  --sev: var(--dg-warning);
 }
 
 .sevBadge.sev-low {
-  background: rgba(59, 130, 246, 0.24);
-  color: #60a5fa;
+  --sev: var(--dg-info);
 }
 
 .findingDetail {
-  margin: 5px 0 0;
+  margin: 6px 0 0;
   font-size: 12px;
-  color: var(--vscode-descriptionForeground);
+  line-height: 1.5;
+  color: var(--dg-muted-foreground);
 }
 
 .explanationBox {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 7px;
-  background: rgba(128, 128, 128, 0.07);
-  border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.18));
-  line-height: 1.5;
+  margin-top: 4px;
+  padding: 12px 14px;
+  border-radius: var(--dg-radius-lg);
+  background: var(--dg-surface);
+  border: 1px solid var(--dg-border);
+  line-height: 1.6;
+  animation: dg-fade-up var(--dg-base) var(--dg-ease);
 }
 
 .explanationBox h3,
 .explanationBox h4 {
-  margin: 8px 0 4px;
+  margin: 10px 0 4px;
   font-size: 13px;
 }
 
 .explanationBox p,
 .explanationBox ul {
-  margin: 5px 0;
+  margin: 6px 0;
 }
 
 .explanationBox code {
-  padding: 1px 4px;
-  border-radius: 3px;
-  background: rgba(128, 128, 128, 0.18);
-  font-family: var(--vscode-editor-font-family, monospace);
+  padding: 1px 5px;
+  border-radius: var(--dg-radius-xs);
+  background: var(--dg-muted-strong);
+  font-family: var(--dg-font-mono);
   font-size: 11.5px;
 }
 
+/* ---------- Composer ---------- */
 #composerFooter {
-  padding: 10px 14px;
-  border-top: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.22));
-  background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--dg-border);
+  background: var(--dg-surface);
+}
+
+.composerCard {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  border: 1px solid var(--dg-input-border);
+  border-radius: var(--dg-radius-lg);
+  background: var(--dg-input);
+  box-shadow: var(--dg-shadow-xs);
+  transition: border-color var(--dg-fast) var(--dg-ease), box-shadow var(--dg-fast) var(--dg-ease);
+}
+
+.composerCard:focus-within {
+  border-color: var(--dg-ring);
+  box-shadow: 0 0 0 3px var(--dg-ring-soft);
 }
 
 #promptInput {
+  display: block;
   width: 100%;
   resize: vertical;
-  min-height: 58px;
-  max-height: 160px;
-  padding: 8px 10px;
-  border-radius: 6px;
+  min-height: 60px;
+  max-height: 200px;
+  padding: 10px 12px 4px;
+  border: 0;
+  border-radius: var(--dg-radius-lg) var(--dg-radius-lg) 0 0;
   font-family: inherit;
-  font-size: 12.5px;
-  background: var(--vscode-input-background);
-  color: var(--vscode-input-foreground);
-  border: 1px solid var(--vscode-input-border, rgba(128, 128, 128, 0.32));
+  font-size: 13px;
+  line-height: 1.5;
+  background: transparent;
+  color: var(--vscode-input-foreground, var(--dg-foreground));
+  outline: none;
 }
 
-#promptInput:focus {
-  outline: 1px solid var(--vscode-focusBorder);
+#promptInput::placeholder {
+  color: var(--vscode-input-placeholderForeground, var(--dg-muted-foreground));
 }
 
 .composerActions {
@@ -571,40 +796,27 @@ body {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+  padding: 6px 8px 8px 12px;
 }
 
 .shortcutHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   margin-right: auto;
-  font-size: 11px;
-  color: var(--vscode-descriptionForeground);
 }
 
 .runBtn {
-  background: var(--vscode-button-background);
-  color: var(--vscode-button-foreground);
-  border: none;
-  border-radius: 6px;
-  padding: 6px 14px;
-  font-size: 12.5px;
+  padding: 0 14px;
   font-weight: 600;
-  cursor: pointer;
 }
 
-.runBtn:hover:not(:disabled) {
-  background: var(--vscode-button-hoverBackground);
+.runBtn:disabled .dg-icon {
+  animation: dg-spin 1.2s linear infinite;
 }
 
-.runBtn:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.dangerBtn {
-  background: rgba(220, 38, 38, 0.2);
-  color: var(--vscode-errorForeground, #ef4444);
-  border: 1px solid rgba(220, 38, 38, 0.45);
-  border-radius: 6px;
-  padding: 5px 12px;
-  font-size: 12px;
-  cursor: pointer;
+@media (max-width: 520px) {
+  .shortcutHint {
+    display: none;
+  }
 }

@@ -13,6 +13,7 @@ import { renderDotToSvgOffline } from '../renderers/dotRenderer';
 import { renderWaveDromToSvg } from '../renderers/wavedromRenderer';
 import { StateMachine, type MachineSnapshot, type TransitionRecord, type TransitionTable } from '../stateMachine';
 import { getNonce } from '../util';
+import { icon } from '../webviewIcons';
 
 const execFileAsync = promisify(execFile);
 
@@ -694,30 +695,33 @@ export class VisualDiffManager implements vscode.Disposable {
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="${csp}">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="${media('shared', 'tokens.css')}" rel="stylesheet">
   <link href="${media('diff', 'main.css')}" rel="stylesheet">
 </head>
 <body>
-  <div id="diffToolbar">
-    <div class="diffModes" role="tablist">
-      <button type="button" data-mode="side" class="active">${tr('Side-by-Side')}</button>
-      <button type="button" data-mode="swipe">${tr('Swipe')}</button>
-      <button type="button" data-mode="onion">${tr('Onion / Pixel Diff')}</button>
+  <div id="diffToolbar" role="toolbar">
+    <div class="diffModes dg-segmented" role="tablist">
+      <button type="button" role="tab" aria-selected="true" data-mode="side" class="active">${icon('columns', 14)}<span class="btn-label">${tr('Side-by-Side')}</span></button>
+      <button type="button" role="tab" aria-selected="false" data-mode="swipe">${icon('swipe', 14)}<span class="btn-label">${tr('Swipe')}</span></button>
+      <button type="button" role="tab" aria-selected="false" data-mode="onion">${icon('layers', 14)}<span class="btn-label">${tr('Onion / Pixel Diff')}</span></button>
     </div>
-    <button id="gitRefBtn" type="button" hidden title="${tr('Select baseline Git commit or branch')}">HEAD ▾</button>
-    <div id="fileQueueWrap" hidden>
-      <button id="prevFileBtn" type="button" title="${tr('Previous modified diagram')}">◀</button>
+    <button id="gitRefBtn" class="dg-btn dg-btn--outline dg-btn--sm" type="button" hidden title="${tr('Select baseline Git commit or branch')}">${icon('git', 14)}<span class="btn-label">HEAD</span>${icon('chevronDown', 12)}</button>
+    <div id="fileQueueWrap" class="dg-btn-group" hidden>
+      <button id="prevFileBtn" class="dg-btn dg-btn--outline dg-btn--sm dg-btn--icon" type="button" title="${tr('Previous modified diagram')}" aria-label="${tr('Previous modified diagram')}">${icon('chevronLeft')}</button>
       <select id="fileQueueSelect" aria-label="Modified diagrams"></select>
-      <button id="nextFileBtn" type="button" title="${tr('Next modified diagram')}">▶</button>
+      <button id="nextFileBtn" class="dg-btn dg-btn--outline dg-btn--sm dg-btn--icon" type="button" title="${tr('Next modified diagram')}" aria-label="${tr('Next modified diagram')}">${icon('chevronRight')}</button>
     </div>
     <select id="pageSelect" hidden aria-label="Diagram page"></select>
-    <span class="sep"></span>
-    <button id="zoomOutBtn" type="button" title="${tr('Zoom out')}">−</button>
-    <button id="zoomResetBtn" type="button" title="${tr('Reset zoom (100%)')}">100%</button>
-    <button id="zoomInBtn" type="button" title="${tr('Zoom in')}">+</button>
-    <button id="fitBtn" type="button">${tr('Fit')}</button>
+    <span class="dg-sep"></span>
+    <div class="dg-btn-group">
+      <button id="zoomOutBtn" class="dg-btn dg-btn--outline dg-btn--sm dg-btn--icon" type="button" title="${tr('Zoom out')}" aria-label="${tr('Zoom out')}">${icon('zoomOut')}</button>
+      <button id="zoomResetBtn" class="dg-btn dg-btn--outline dg-btn--sm" type="button" title="${tr('Reset zoom (100%)')}">100%</button>
+      <button id="zoomInBtn" class="dg-btn dg-btn--outline dg-btn--sm dg-btn--icon" type="button" title="${tr('Zoom in')}" aria-label="${tr('Zoom in')}">${icon('zoomIn')}</button>
+    </div>
+    <button id="fitBtn" class="dg-btn dg-btn--ghost dg-btn--sm" type="button">${icon('fit')}<span class="btn-label">${tr('Fit')}</span></button>
     <div id="onionControls" hidden>
-      <label><span id="lblOpacity">${tr('Opacity')}</span> <input id="onionSlider" type="range" min="0" max="100" value="50"></label>
-      <button id="pixelDiffBtn" type="button">${tr('Highlight Changed Pixels')}</button>
+      <label class="opacityLabel"><span id="lblOpacity">${tr('Opacity')}</span> <input id="onionSlider" type="range" min="0" max="100" value="50"></label>
+      <button id="pixelDiffBtn" class="dg-btn dg-btn--outline dg-btn--sm" type="button" aria-pressed="false">${icon('diff', 14)}<span class="btn-label">${tr('Highlight Changed Pixels')}</span></button>
       <span id="diffStats"></span>
     </div>
   </div>
@@ -737,7 +741,7 @@ export class VisualDiffManager implements vscode.Disposable {
       <div class="overlayLayer" id="overlayAfter"></div>
       <canvas id="pixelDiffCanvas" hidden></canvas>
       <div id="swipeDivider" role="slider" tabindex="0" aria-label="Swipe comparison split" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
-        <div class="swipeHandle">⇔</div>
+        <div class="swipeHandle">${icon('swipe', 14)}</div>
       </div>
     </div>
   </div>

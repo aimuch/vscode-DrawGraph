@@ -19,6 +19,7 @@ import {
 } from '../settingsSnapshot';
 import { StateMachine, type MachineSnapshot, type TransitionRecord, type TransitionTable } from '../stateMachine';
 import { getNonce } from '../util';
+import { icon } from '../webviewIcons';
 import {
   fetchProviderModels,
   getAiConfigSync,
@@ -1244,19 +1245,20 @@ export class AiDiagramStudioManager implements vscode.Disposable {
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="${csp}">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="${media('shared', 'tokens.css')}" rel="stylesheet">
   <link href="${media('shared', 'settingsDrawer.css')}" rel="stylesheet">
   <link href="${media('ai', 'studio.css')}" rel="stylesheet">
 </head>
 <body>
   <header id="studioHeader">
     <div class="brandTitle">
-      <span class="sparkleIcon">✨</span>
+      <span class="sparkleIcon">${icon('sparkles')}</span>
       <span id="headerTitleText">AI Diagram Studio</span>
       <span id="providerBadge" class="providerBadge" title="Configure AI Provider">VS Code</span>
     </div>
     <div class="headerActions">
-      <button id="clearSessionBtn" type="button" class="ghostBtn" title="Reset Session">↺</button>
-      <button id="settingsBtn" type="button" class="ghostBtn" title="AI Settings">⚙</button>
+      <button id="clearSessionBtn" type="button" class="dg-btn dg-btn--ghost dg-btn--icon" title="Reset Session" aria-label="Reset Session">${icon('refresh')}</button>
+      <button id="settingsBtn" type="button" class="dg-btn dg-btn--ghost dg-btn--icon" title="AI Settings" aria-label="AI Settings">${icon('settings')}</button>
     </div>
   </header>
 
@@ -1306,7 +1308,7 @@ export class AiDiagramStudioManager implements vscode.Disposable {
   <main id="studioMain">
     <div id="welcomeView">
       <div class="welcomeHero">
-        <div class="welcomeSparkle">✨</div>
+        <div class="welcomeSparkle">${icon('sparkles', 26)}</div>
         <h2 id="welcomeTitle">Design, Refine & Review Diagrams with AI</h2>
         <p id="welcomeSub">Supports Mermaid, Draw.io, PlantUML, Graphviz DOT, and WaveDrom with visual Before ↔ After diffing.</p>
       </div>
@@ -1314,8 +1316,9 @@ export class AiDiagramStudioManager implements vscode.Disposable {
     </div>
 
     <div id="errorBanner" class="errorBanner" hidden>
+      <span class="bannerIcon">${icon('alert')}</span>
       <span id="errorText"></span>
-      <button type="button" id="retryRunBtn" class="secondaryActionBtn">Retry</button>
+      <button type="button" id="retryRunBtn" class="dg-btn dg-btn--outline dg-btn--sm">${icon('refresh')}<span class="btn-label">Retry</span></button>
     </div>
     <div id="statusBanner" class="statusBanner" hidden></div>
 
@@ -1324,20 +1327,24 @@ export class AiDiagramStudioManager implements vscode.Disposable {
         <div id="versionHistoryBar" hidden></div>
         <div class="outputHeader">
           <div class="outputTabs">
-            <button type="button" id="tabPreviewBtn" class="outTab active">Live Preview</button>
-            <button type="button" id="tabSourceBtn" class="outTab">Source Code</button>
+            <div class="dg-segmented outTabs">
+              <button type="button" id="tabPreviewBtn" class="outTab active">Live Preview</button>
+              <button type="button" id="tabSourceBtn" class="outTab">Source Code</button>
+            </div>
             <div class="previewZoomBar" id="previewZoomBar">
-              <button type="button" id="studioZoomOut" title="Zoom out">−</button>
-              <button type="button" id="studioZoomReset" title="Reset zoom">100%</button>
-              <button type="button" id="studioZoomIn" title="Zoom in">+</button>
-              <button type="button" id="studioZoomFit" title="Fit">Fit</button>
+              <div class="dg-btn-group">
+                <button type="button" id="studioZoomOut" class="dg-btn dg-btn--outline dg-btn--sm dg-btn--icon" title="Zoom out" aria-label="Zoom out">${icon('zoomOut')}</button>
+                <button type="button" id="studioZoomReset" class="dg-btn dg-btn--outline dg-btn--sm" title="Reset zoom">100%</button>
+                <button type="button" id="studioZoomIn" class="dg-btn dg-btn--outline dg-btn--sm dg-btn--icon" title="Zoom in" aria-label="Zoom in">${icon('zoomIn')}</button>
+              </div>
+              <button type="button" id="studioZoomFit" class="dg-btn dg-btn--ghost dg-btn--sm" title="Fit">Fit</button>
             </div>
           </div>
           <div class="outputActions">
-            <button type="button" id="applyBtn" class="primaryActionBtn">Apply to Active Diagram</button>
-            <button type="button" id="diffBtn" class="secondaryActionBtn">Visual Diff (Before ↔ After)</button>
-            <button type="button" id="openNewBtn" class="secondaryActionBtn">Open as New Diagram</button>
-            <button type="button" id="copyCodeBtn" class="secondaryActionBtn">Copy Code</button>
+            <button type="button" id="applyBtn" class="dg-btn dg-btn--primary dg-btn--sm">${icon('check')}<span class="btn-label">Apply to Active Diagram</span></button>
+            <button type="button" id="diffBtn" class="dg-btn dg-btn--outline dg-btn--sm">${icon('diff')}<span class="btn-label">Visual Diff (Before ↔ After)</span></button>
+            <button type="button" id="openNewBtn" class="dg-btn dg-btn--outline dg-btn--sm">${icon('filePlus')}<span class="btn-label">Open as New Diagram</span></button>
+            <button type="button" id="copyCodeBtn" class="dg-btn dg-btn--outline dg-btn--sm">${icon('copy')}<span class="btn-label">Copy Code</span></button>
           </div>
         </div>
         <div id="previewCanvas" class="previewCanvas"></div>
@@ -1354,11 +1361,13 @@ export class AiDiagramStudioManager implements vscode.Disposable {
   </main>
 
   <footer id="composerFooter">
-    <textarea id="promptInput" rows="3" placeholder="Describe the diagram to generate or how to modify the active diagram…"></textarea>
-    <div class="composerActions">
-      <span class="shortcutHint">⌘/Ctrl + Enter</span>
-      <button type="button" id="stopBtn" class="dangerBtn" hidden>Stop</button>
-      <button type="button" id="runBtn" class="runBtn">✨ Run AI</button>
+    <div class="composerCard">
+      <textarea id="promptInput" rows="3" placeholder="Describe the diagram to generate or how to modify the active diagram…"></textarea>
+      <div class="composerActions">
+        <span class="shortcutHint"><kbd class="dg-kbd">⌘/Ctrl</kbd><kbd class="dg-kbd">↵</kbd></span>
+        <button type="button" id="stopBtn" class="dg-btn dg-btn--destructive dg-btn--sm" hidden>${icon('stop')}<span class="btn-label">Stop</span></button>
+        <button type="button" id="runBtn" class="dg-btn dg-btn--primary runBtn">${icon('sparkles')}<span class="btn-label">Run AI</span></button>
+      </div>
     </div>
   </footer>
 
