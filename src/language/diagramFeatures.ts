@@ -48,7 +48,7 @@ interface DocDiagEntry {
 }
 
 export class DiagramDiagnostics implements vscode.Disposable {
-  private readonly collection = vscode.languages.createDiagnosticCollection('drawGraph');
+  private readonly collection = vscode.languages.createDiagnosticCollection('drawNext');
   private readonly subs: vscode.Disposable[] = [];
   private readonly entries = new Map<string, DocDiagEntry>();
 
@@ -127,7 +127,7 @@ export class DiagramDiagnostics implements vscode.Disposable {
         iss.message,
         iss.severity === 'warning' ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Error,
       );
-      d.source = 'DrawGraph';
+      d.source = 'DrawNext';
       return d;
     });
     const brokenLinkDiags = await collectBrokenLinkDiagnosticsForDocumentAsync(document);
@@ -157,7 +157,7 @@ export class DiagramDiagnostics implements vscode.Disposable {
     const lineText = document.lineAt(safeLine);
     const range = lineText.range.isEmpty ? new vscode.Range(safeLine, 0, safeLine, 1) : lineText.range;
     const diagnostic = new vscode.Diagnostic(range, message, vscode.DiagnosticSeverity.Error);
-    diagnostic.source = 'DrawGraph';
+    diagnostic.source = 'DrawNext';
     this.collection.set(document.uri, [diagnostic]);
   }
 
@@ -300,27 +300,27 @@ class DiagramCodeLensProvider implements vscode.CodeLensProvider {
         lenses.push(
           new vscode.CodeLens(range, {
             title: `$(open-preview) ${t('Preview')}`,
-            command: 'drawGraph.preview.openAtLine',
+            command: 'drawNext.preview.openAtLine',
             arguments: [document.uri, block.startLine],
           }),
           new vscode.CodeLens(range, {
             title: t('Export as SVG'),
-            command: 'drawGraph.plantuml.exportBlock',
+            command: 'drawNext.plantuml.exportBlock',
             arguments: [document.uri, index, 'svg'],
           }),
           new vscode.CodeLens(range, {
             title: t('Export as PNG'),
-            command: 'drawGraph.plantuml.exportBlock',
+            command: 'drawNext.plantuml.exportBlock',
             arguments: [document.uri, index, 'png'],
           }),
           new vscode.CodeLens(range, {
             title: t('Convert to Mermaid'),
-            command: 'drawGraph.convert.plantumlToMermaid',
+            command: 'drawNext.convert.plantumlToMermaid',
             arguments: [document.uri],
           }),
           new vscode.CodeLens(range, {
             title: `$(sparkle) ${t('AI Studio')}`,
-            command: 'drawGraph.ai.openStudio',
+            command: 'drawNext.ai.openStudio',
             arguments: [{ mode: 'modify', targetUri: document.uri }],
           }),
         );
@@ -338,22 +338,22 @@ class DiagramCodeLensProvider implements vscode.CodeLensProvider {
         lenses.push(
           new vscode.CodeLens(range, {
             title: `$(open-preview) ${t('Preview')}`,
-            command: 'drawGraph.preview.openToSide',
+            command: 'drawNext.preview.openToSide',
             arguments: [document.uri],
           }),
           new vscode.CodeLens(range, {
             title: t('Open in Draw.io'),
-            command: 'drawGraph.mermaid.openInDrawio',
+            command: 'drawNext.mermaid.openInDrawio',
             arguments: [document.uri],
           }),
           new vscode.CodeLens(range, {
             title: t('Convert to PlantUML'),
-            command: 'drawGraph.convert.mermaidToPlantuml',
+            command: 'drawNext.convert.mermaidToPlantuml',
             arguments: [document.uri],
           }),
           new vscode.CodeLens(range, {
             title: `$(sparkle) ${t('AI Studio')}`,
-            command: 'drawGraph.ai.openStudio',
+            command: 'drawNext.ai.openStudio',
             arguments: [{ mode: 'modify', targetUri: document.uri }],
           }),
         );
@@ -371,22 +371,22 @@ class DiagramCodeLensProvider implements vscode.CodeLensProvider {
         lenses.push(
           new vscode.CodeLens(range, {
             title: `$(open-preview) ${t('Preview')}`,
-            command: 'drawGraph.preview.openToSide',
+            command: 'drawNext.preview.openToSide',
             arguments: [document.uri],
           }),
           new vscode.CodeLens(range, {
             title: t('Export as PDF'),
-            command: 'drawGraph.exportPdf',
+            command: 'drawNext.exportPdf',
             arguments: [document.uri],
           }),
           new vscode.CodeLens(range, {
             title: t('Export as Interactive HTML'),
-            command: 'drawGraph.exportHtml',
+            command: 'drawNext.exportHtml',
             arguments: [document.uri],
           }),
           new vscode.CodeLens(range, {
             title: `$(sparkle) ${t('AI Studio')}`,
-            command: 'drawGraph.ai.openStudio',
+            command: 'drawNext.ai.openStudio',
             arguments: [{ mode: 'modify', targetUri: document.uri }],
           }),
         );
@@ -409,12 +409,12 @@ class DiagramCodeLensProvider implements vscode.CodeLensProvider {
           lenses.push(
             new vscode.CodeLens(range, {
               title: t('Export as SVG'),
-              command: 'drawGraph.markdown.exportFence',
+              command: 'drawNext.markdown.exportFence',
               arguments: [document.uri, idx, 'svg'],
             }),
             new vscode.CodeLens(range, {
               title: t('Export as PNG'),
-              command: 'drawGraph.markdown.exportFence',
+              command: 'drawNext.markdown.exportFence',
               arguments: [document.uri, idx, 'png'],
             }),
           );
@@ -422,12 +422,12 @@ class DiagramCodeLensProvider implements vscode.CodeLensProvider {
             lenses.push(
               new vscode.CodeLens(range, {
                 title: t('Open in Draw.io'),
-                command: 'drawGraph.mermaid.openInDrawio',
+                command: 'drawNext.mermaid.openInDrawio',
                 arguments: [document.uri, fence.content],
               }),
               new vscode.CodeLens(range, {
                 title: t('Extract to .drawio.svg'),
-                command: 'drawGraph.markdown.extractToDrawioSvg',
+                command: 'drawNext.markdown.extractToDrawioSvg',
                 arguments: [document.uri, idx],
               }),
             );
@@ -460,7 +460,7 @@ class DiagramDocumentLinkProvider implements vscode.DocumentLinkProvider {
         targetUri = vscode.Uri.file(resolved);
       } else {
         const args = encodeURIComponent(JSON.stringify([item.target, document.uri.toString()]));
-        targetUri = vscode.Uri.parse(`command:drawGraph.openCodeTarget?${args}`);
+        targetUri = vscode.Uri.parse(`command:drawNext.openCodeTarget?${args}`);
       }
       if (targetUri) {
         const link = new vscode.DocumentLink(range, targetUri);
@@ -555,12 +555,12 @@ class DiagramHoverProvider implements vscode.HoverProvider {
                       : 'wavedrom';
             const openArgs = encodeURIComponent(JSON.stringify([targetUri, 0, dtype]));
             const diffArgs = encodeURIComponent(JSON.stringify([targetUri]));
-            const header = `**${path.basename(rel)}** — [${t('Open Diagram')}](command:drawGraph.explorer.openEntry?${openArgs}) · [${t('Visual Diff')}](command:drawGraph.visualDiff?${diffArgs})`;
+            const header = `**${path.basename(rel)}** — [${t('Open Diagram')}](command:drawNext.explorer.openEntry?${openArgs}) · [${t('Visual Diff')}](command:drawNext.visualDiff?${diffArgs})`;
             const body = dataUri
               ? `${header}\n\n![preview](${dataUri})`
               : `${header}\n\n\`\`\`${dtype}\n${Buffer.from(bytes).toString('utf8').split(/\r?\n/).slice(0, 12).join('\n')}\n\`\`\``;
             const md = new vscode.MarkdownString(body);
-            md.isTrusted = { enabledCommands: ['drawGraph.explorer.openEntry', 'drawGraph.visualDiff'] };
+            md.isTrusted = { enabledCommands: ['drawNext.explorer.openEntry', 'drawNext.visualDiff'] };
             return new vscode.Hover(md, new vscode.Range(position.line, start, position.line, end));
           } catch {
             return undefined;
@@ -669,7 +669,7 @@ class DiagramCodeActionProvider implements vscode.CodeActionProvider {
       aiFix.diagnostics = [errorDiag];
       aiFix.command = {
         title: t('Fix Diagram Syntax with AI'),
-        command: 'drawGraph.ai.fixSyntax',
+        command: 'drawNext.ai.fixSyntax',
         arguments: [document.uri, errorDiag.message],
       };
       syntaxActions.push(aiFix);
@@ -679,7 +679,7 @@ class DiagramCodeActionProvider implements vscode.CodeActionProvider {
   }
 }
 
-export const DIAGRAM_TREE_MIME = 'application/vnd.code.tree.drawgraphdiagramexplorer';
+export const DIAGRAM_TREE_MIME = 'application/vnd.code.tree.drawnextdiagramexplorer';
 
 class MarkdownDiagramDropProvider implements vscode.DocumentDropEditProvider {
   async provideDocumentDropEdits(
@@ -797,7 +797,7 @@ export function registerLanguageFeatures(context: vscode.ExtensionContext): Diag
     vscode.languages.registerSignatureHelpProvider({ language: 'plantuml' }, signatureHelpProvider, '(', ','),
     vscode.languages.registerDocumentDropEditProvider({ language: 'markdown' }, markdownDropProvider),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration('drawGraph.editor.codeLens') || e.affectsConfiguration('drawGraph.language')) {
+      if (e.affectsConfiguration('drawNext.editor.codeLens') || e.affectsConfiguration('drawNext.language')) {
         codeLensProvider.refresh();
       }
     }),

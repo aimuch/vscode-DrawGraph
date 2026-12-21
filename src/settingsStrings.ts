@@ -1,6 +1,6 @@
 export const SETTINGS_DRAWER_STRINGS: Record<'en' | 'zh-cn', Record<string, string>> = {
   en: {
-    title: 'DrawGraph Settings',
+    title: 'DrawNext Settings',
     close: 'Close (Esc)',
     secLang: 'Language · Global',
     langFollow: 'Follow VS Code (Current: {0})',
@@ -43,7 +43,7 @@ export const SETTINGS_DRAWER_STRINGS: Record<'en' | 'zh-cn', Record<string, stri
     btnRemovePack: 'Remove',
     chkHideGh: 'Hide bottom-right GitHub icon',
     chkShortcuts: 'Forward common VS Code shortcuts',
-    chkAutoWorkspaceLib: 'Auto-load .vscode/drawgraph-library.xml',
+    chkAutoWorkspaceLib: 'Auto-load .vscode/drawnext-library.xml',
     lblDrawioUrl: 'Draw.io URL:',
     secPreview: 'Mermaid & Diagram Preview',
     lblMermaidTheme: 'Mermaid Theme',
@@ -82,10 +82,10 @@ export const SETTINGS_DRAWER_STRINGS: Record<'en' | 'zh-cn', Record<string, stri
     lblExportOutDir: 'Auto-export Dir:',
     phExportOutDir: 'Same folder as diagram (default)',
     untrustedNote: 'Workspace is untrusted: server URLs, offline downloads, and local JAR paths are read-only.',
-    openVscodeSettings: 'Open Full DrawGraph Settings in VS Code',
+    openVscodeSettings: 'Open Full DrawNext Settings in VS Code',
   },
   'zh-cn': {
-    title: 'DrawGraph 设置',
+    title: 'DrawNext 设置',
     close: '关闭 (Esc)',
     secLang: '界面语言 · 全局生效',
     langFollow: '跟随 VS Code（当前：{0}）',
@@ -128,7 +128,7 @@ export const SETTINGS_DRAWER_STRINGS: Record<'en' | 'zh-cn', Record<string, stri
     btnRemovePack: '移除',
     chkHideGh: '隐藏右下角 GitHub 小图标',
     chkShortcuts: '透传常用 VS Code 快捷键',
-    chkAutoWorkspaceLib: '自动挂载 .vscode/drawgraph-library.xml 组件库',
+    chkAutoWorkspaceLib: '自动挂载 .vscode/drawnext-library.xml 组件库',
     lblDrawioUrl: '服务地址：',
     secPreview: 'Mermaid 与图表预览',
     lblMermaidTheme: 'Mermaid 主题',
@@ -167,6 +167,6 @@ export const SETTINGS_DRAWER_STRINGS: Record<'en' | 'zh-cn', Record<string, stri
     lblExportOutDir: '自动导出目录：',
     phExportOutDir: '默认保存在源文件同目录',
     untrustedNote: '当前工作区不受信任：外部服务地址、离线包下载与本地 JAR 路径处于只读保护状态。',
-    openVscodeSettings: '在 VS Code 设置页中查看全部 DrawGraph 配置',
+    openVscodeSettings: '在 VS Code 设置页中查看全部 DrawNext 配置',
   },
 };

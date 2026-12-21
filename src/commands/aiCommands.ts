@@ -20,7 +20,7 @@ export function registerAiCommands({ context, aiStudio }: AiCommandDeps): void {
   const register = (id: string, fn: (...args: unknown[]) => unknown) =>
     context.subscriptions.push(vscode.commands.registerCommand(id, fn));
 
-  register('drawGraph.ai.openStudio', async (arg?: unknown) => {
+  register('drawNext.ai.openStudio', async (arg?: unknown) => {
     if (arg instanceof vscode.Uri) {
       await aiStudio.openStudio({ targetUri: arg, mode: 'modify' });
       return;
@@ -37,7 +37,7 @@ export function registerAiCommands({ context, aiStudio }: AiCommandDeps): void {
     await aiStudio.openStudio();
   });
 
-  register('drawGraph.ai.generateDiagram', async (arg?: unknown) => {
+  register('drawNext.ai.generateDiagram', async (arg?: unknown) => {
     if (arg && typeof arg === 'object' && !(arg instanceof vscode.Uri) && 'prompt' in arg) {
       const opts = arg as {
         prompt?: string;
@@ -59,7 +59,7 @@ export function registerAiCommands({ context, aiStudio }: AiCommandDeps): void {
     return undefined;
   });
 
-  register('drawGraph.ai.generateFromSelection', async (arg?: unknown) => {
+  register('drawNext.ai.generateFromSelection', async (arg?: unknown) => {
     if (arg && typeof arg === 'object' && !(arg instanceof vscode.Uri) && 'headless' in arg) {
       const opts = arg as { format?: AiDiagramFormat; prompt?: string; skipConsent?: boolean };
       return aiStudio.executeHeadlessTask({
@@ -77,7 +77,7 @@ export function registerAiCommands({ context, aiStudio }: AiCommandDeps): void {
     return undefined;
   });
 
-  register('drawGraph.ai.modifyDiagram', async (arg?: unknown) => {
+  register('drawNext.ai.modifyDiagram', async (arg?: unknown) => {
     const uriFromArg = extractResourceUri(arg);
     if (arg && typeof arg === 'object' && !uriFromArg && 'prompt' in arg) {
       const opts = arg as HeadlessAiTaskArgs;
@@ -107,7 +107,7 @@ export function registerAiCommands({ context, aiStudio }: AiCommandDeps): void {
     });
   });
 
-  register('drawGraph.ai.optimizeDiagram', async (arg?: unknown, presetArg?: unknown) => {
+  register('drawNext.ai.optimizeDiagram', async (arg?: unknown, presetArg?: unknown) => {
     const uriFromArg = extractResourceUri(arg);
     if (arg && typeof arg === 'object' && !uriFromArg && 'optimizePreset' in arg) {
       const opts = arg as HeadlessAiTaskArgs;
@@ -142,7 +142,7 @@ export function registerAiCommands({ context, aiStudio }: AiCommandDeps): void {
     });
   });
 
-  register('drawGraph.ai.fixSyntax', async (uriArg?: unknown, errorHintArg?: unknown, skipConsentArg?: unknown) => {
+  register('drawNext.ai.fixSyntax', async (uriArg?: unknown, errorHintArg?: unknown, skipConsentArg?: unknown) => {
     const targetUri = extractResourceUri(uriArg);
     const diagnosticHint = typeof errorHintArg === 'string' ? errorHintArg : undefined;
     const skipConsent = skipConsentArg === true;
@@ -156,7 +156,7 @@ export function registerAiCommands({ context, aiStudio }: AiCommandDeps): void {
     });
   });
 
-  register('drawGraph.ai.explainDiagram', async (arg?: unknown) => {
+  register('drawNext.ai.explainDiagram', async (arg?: unknown) => {
     const uriFromArg = extractResourceUri(arg);
     if (arg && typeof arg === 'object' && !uriFromArg && 'headless' in arg) {
       const opts = arg as { targetUri?: vscode.Uri; prompt?: string; skipConsent?: boolean };
@@ -175,18 +175,18 @@ export function registerAiCommands({ context, aiStudio }: AiCommandDeps): void {
     return undefined;
   });
 
-  register('drawGraph.ai.setApiKey', async (providerArg?: unknown, explicitKeyArg?: unknown) => {
+  register('drawNext.ai.setApiKey', async (providerArg?: unknown, explicitKeyArg?: unknown) => {
     const provider = typeof providerArg === 'string' ? (providerArg as AiProviderId) : undefined;
     const explicitKey = typeof explicitKeyArg === 'string' ? explicitKeyArg : undefined;
     return setApiKey(provider, explicitKey);
   });
 
-  register('drawGraph.ai.clearApiKey', async (providerArg?: unknown, silentArg?: unknown) => {
+  register('drawNext.ai.clearApiKey', async (providerArg?: unknown, silentArg?: unknown) => {
     const provider = typeof providerArg === 'string' ? (providerArg as AiProviderId) : undefined;
     return clearApiKey(provider, silentArg === true);
   });
 
-  register('drawGraph.ai.discoverModels', async (providerArg?: unknown, nonInteractiveArg?: unknown) => {
+  register('drawNext.ai.discoverModels', async (providerArg?: unknown, nonInteractiveArg?: unknown) => {
     const provider = typeof providerArg === 'string' ? (providerArg as AiProviderId) : undefined;
     const models = await fetchProviderModels(provider);
     if (nonInteractiveArg === true) {
@@ -206,16 +206,16 @@ export function registerAiCommands({ context, aiStudio }: AiCommandDeps): void {
     return models;
   });
 
-  register('drawGraph.ai.createStyleGuide', async (destArg?: unknown): Promise<vscode.Uri | undefined> => {
+  register('drawNext.ai.createStyleGuide', async (destArg?: unknown): Promise<vscode.Uri | undefined> => {
     const folder = vscode.workspace.workspaceFolders?.[0]?.uri;
     if (!folder && !(destArg instanceof vscode.Uri)) {
       return undefined;
     }
-    const dest = destArg instanceof vscode.Uri ? destArg : vscode.Uri.joinPath(folder!, '.vscode', 'drawgraph-ai.md');
+    const dest = destArg instanceof vscode.Uri ? destArg : vscode.Uri.joinPath(folder!, '.vscode', 'drawnext-ai.md');
     const starter = [
-      '# DrawGraph AI Diagram Style Guide',
+      '# DrawNext AI Diagram Style Guide',
       '',
-      '<!-- Automatically loaded by DrawGraph AI Diagram Studio in trusted workspaces -->',
+      '<!-- Automatically loaded by DrawNext AI Diagram Studio in trusted workspaces -->',
       '',
       '## Visual & Layout Conventions',
       '- Prefer left-to-right (`LR` / `direction: right`) for service architectures and top-down (`TD`) for workflows.',

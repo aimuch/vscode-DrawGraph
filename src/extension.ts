@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { AiDiagramStudioManager } from './ai/aiDiagramStudio';
 import { initAiSecretStorage } from './ai/aiProviders';
-import { registerDrawGraphChatParticipant } from './ai/chatParticipant';
+import { registerDrawNextChatParticipant } from './ai/chatParticipant';
 import { registerAdvancedCommands } from './commands/advancedCommands';
 import { registerAiCommands } from './commands/aiCommands';
 import { registerCoreCommands } from './commands/coreCommands';
@@ -22,7 +22,7 @@ export function activate(context: vscode.ExtensionContext) {
   initL10n(context.extensionPath);
   initAiSecretStorage(context);
 
-  const log = vscode.window.createOutputChannel('DrawGraph', { log: true });
+  const log = vscode.window.createOutputChannel('DrawNext', { log: true });
   const traceTransition = (rec: TransitionRecord, machineId: string) => {
     log.debug(`[${machineId}] ${rec.from} --(${rec.event})--> ${rec.to}${rec.note ? ` (${rec.note})` : ''}`);
   };
@@ -39,7 +39,7 @@ export function activate(context: vscode.ExtensionContext) {
   const aiStudio = new AiDiagramStudioManager(context, drawio, previews, visualDiff, traceTransition);
   const explorer = new DiagramExplorerProvider(traceTransition);
   const codeLinkMaintenance = new CodeLinkMaintenanceService();
-  const treeView = vscode.window.createTreeView('drawGraph.diagramExplorer', {
+  const treeView = vscode.window.createTreeView('drawNext.diagramExplorer', {
     treeDataProvider: explorer,
     dragAndDropController: explorer,
     canSelectMany: false,
@@ -67,7 +67,7 @@ export function activate(context: vscode.ExtensionContext) {
 
   registerCoreCommands({ context, drawio, previews, settingsPanel });
   registerAiCommands({ context, aiStudio });
-  registerDrawGraphChatParticipant(context, aiStudio);
+  registerDrawNextChatParticipant(context, aiStudio);
   registerAdvancedCommands({
     context,
     drawio,

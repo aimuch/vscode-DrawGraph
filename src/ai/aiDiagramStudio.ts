@@ -188,7 +188,7 @@ export class AiDiagramStudioManager implements vscode.Disposable {
         }
       }),
       vscode.workspace.onDidChangeConfiguration((e) => {
-        if (e.affectsConfiguration('drawGraph') && this.panel && this.isWebviewReady) {
+        if (e.affectsConfiguration('drawNext') && this.panel && this.isWebviewReady) {
           this.panel.title = `✨ ${t('AI Diagram Studio')}`;
           void this.pushContextState();
           void this.panel.webview.postMessage({ type: 'settingsState', settings: getSettingsSnapshot() });
@@ -350,6 +350,9 @@ export class AiDiagramStudioManager implements vscode.Disposable {
       return undefined;
     }
     const candidates = [
+      vscode.Uri.joinPath(ws, '.vscode', 'drawnext-ai.md'),
+      vscode.Uri.joinPath(ws, 'drawnext-ai.md'),
+      // Legacy names from before the DrawGraph → DrawNext rename.
       vscode.Uri.joinPath(ws, '.vscode', 'drawgraph-ai.md'),
       vscode.Uri.joinPath(ws, 'drawgraph-ai.md'),
     ];
@@ -447,7 +450,7 @@ export class AiDiagramStudioManager implements vscode.Disposable {
     this.lifecycle.send('OPEN_PANEL');
     const mediaRoot = vscode.Uri.joinPath(this.context.extensionUri, 'media');
     const panel = vscode.window.createWebviewPanel(
-      'drawGraph.aiStudio',
+      'drawNext.aiStudio',
       `✨ ${t('AI Diagram Studio')}`,
       vscode.ViewColumn.Beside,
       {
@@ -456,7 +459,7 @@ export class AiDiagramStudioManager implements vscode.Disposable {
         localResourceRoots: [mediaRoot],
       },
     );
-    panel.iconPath = vscode.Uri.joinPath(mediaRoot, 'icons', 'drawgraph.svg');
+    panel.iconPath = vscode.Uri.joinPath(mediaRoot, 'icons', 'drawnext.svg');
     this.panel = panel;
     panel.webview.html = this.buildHtml(panel.webview);
 
@@ -977,7 +980,7 @@ export class AiDiagramStudioManager implements vscode.Disposable {
     return vscode.window.withProgress(
       {
         location: vscode.ProgressLocation.Notification,
-        title: t('DrawGraph AI: Processing diagram…'),
+        title: t('DrawNext AI: Processing diagram…'),
         cancellable: true,
       },
       async (_progress, progressToken) => {
@@ -1032,7 +1035,7 @@ export class AiDiagramStudioManager implements vscode.Disposable {
             return undefined;
           }
           const msg = err instanceof Error ? err.message : String(err);
-          void vscode.window.showErrorMessage(t('DrawGraph AI failed: {0}', msg));
+          void vscode.window.showErrorMessage(t('DrawNext AI failed: {0}', msg));
           throw err;
         } finally {
           subProgress.dispose();
@@ -1188,7 +1191,7 @@ export class AiDiagramStudioManager implements vscode.Disposable {
         await openExtensionSettingsInVscode();
         break;
       case 'openStyleGuide':
-        await vscode.commands.executeCommand('drawGraph.ai.createStyleGuide');
+        await vscode.commands.executeCommand('drawNext.ai.createStyleGuide');
         await this.pushContextState();
         break;
     }
@@ -1290,7 +1293,7 @@ export class AiDiagramStudioManager implements vscode.Disposable {
       <label for="pageSelect" id="lblPage" class="ctxLabel">Page:</label>
       <select id="pageSelect"></select>
     </div>
-    <button type="button" id="guidelinesBadge" class="guidelinesBadge" title="Open or create workspace AI style guide (.vscode/drawgraph-ai.md)">+ Style Guide</button>
+    <button type="button" id="guidelinesBadge" class="guidelinesBadge" title="Open or create workspace AI style guide (.vscode/drawnext-ai.md)">+ Style Guide</button>
     <label id="codeContextWrap" class="ctxCheckbox" hidden>
       <input id="includeCodeChk" type="checkbox" checked>
       <span id="codeContextText">Include code context</span>
@@ -1387,7 +1390,7 @@ export class AiDiagramStudioManager implements vscode.Disposable {
   }
 }
 
-const DrawioViewTypeConst = 'drawGraph.drawio';
+const DrawioViewTypeConst = 'drawNext.drawio';
 
 function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

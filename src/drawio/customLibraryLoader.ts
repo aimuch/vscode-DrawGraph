@@ -17,10 +17,14 @@ export function discoverWorkspaceLibraryFsPathsSync(): string[] {
   const found: string[] = [];
   for (const folder of vscode.workspace.workspaceFolders ?? []) {
     if (folder.uri.scheme !== 'file') continue;
-    for (const rel of [path.join('.vscode', 'drawgraph-library.xml'), 'drawgraph-library.xml']) {
-      const candidate = path.join(folder.uri.fsPath, rel);
-      if (fs.existsSync(candidate)) {
-        found.push(candidate);
+    // Each location prefers the current file name and falls back to the legacy one
+    // from before the DrawGraph → DrawNext rename, so old workspaces keep their library.
+    for (const dir of ['.vscode', '']) {
+      const hit = ['drawnext-library.xml', 'drawgraph-library.xml']
+        .map((name) => path.join(folder.uri.fsPath, dir, name))
+        .find((candidate) => fs.existsSync(candidate));
+      if (hit) {
+        found.push(hit);
       }
     }
   }
@@ -59,7 +63,7 @@ export async function loadCustomLibraries(): Promise<{ entries: Array<Record<str
     if (!item) {
       continue;
     }
-    const id = `drawgraph-custom-${i}`;
+    const id = `drawnext-custom-${i}`;
     if (/^https?:\/\//i.test(item)) {
       const title = item.split('/').pop()?.replace(/\.(xml|drawio)$/i, '') || `Library ${i + 1}`;
       entries.push({

@@ -6,7 +6,7 @@ import { after, test } from 'node:test';
 import { brotliCompressSync, deflateRawSync } from 'node:zlib';
 import * as esbuild from 'esbuild';
 
-const outdir = mkdtempSync(join(tmpdir(), 'drawgraph-eco-test-'));
+const outdir = mkdtempSync(join(tmpdir(), 'drawnext-eco-test-'));
 after(() => rmSync(outdir, { recursive: true, force: true }));
 
 await esbuild.build({

@@ -198,9 +198,9 @@ export class VisualDiffManager implements vscode.Disposable {
     this.subs.push(
       vscode.workspace.onDidChangeConfiguration((e) => {
         if (
-          e.affectsConfiguration('drawGraph.language') ||
-          e.affectsConfiguration('drawGraph.mermaid.theme') ||
-          e.affectsConfiguration('drawGraph.mermaid.look')
+          e.affectsConfiguration('drawNext.language') ||
+          e.affectsConfiguration('drawNext.mermaid.theme') ||
+          e.affectsConfiguration('drawNext.mermaid.look')
         ) {
           for (const s of this.sessions) {
             void this.refreshSession(s);
@@ -637,12 +637,12 @@ export class VisualDiffManager implements vscode.Disposable {
   ): DiffSession {
     const mediaRoot = vscode.Uri.joinPath(this.context.extensionUri, 'media');
     const panel = vscode.window.createWebviewPanel(
-      'drawGraph.visualDiff',
+      'drawNext.visualDiff',
       title,
       vscode.ViewColumn.Active,
       { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [mediaRoot] },
     );
-    panel.iconPath = vscode.Uri.joinPath(mediaRoot, 'icons', 'drawgraph.svg');
+    panel.iconPath = vscode.Uri.joinPath(mediaRoot, 'icons', 'drawnext.svg');
 
     const lifecycle = new StateMachine<DiffSessionPhase, DiffSessionEvent>({
       id: `visual-diff:${++this.sessionSeq}:${path.basename(targetUri.path)}`,

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as esbuild from 'esbuild';
 
-const outdir = mkdtempSync(join(tmpdir(), 'drawgraph-fsm-test-'));
+const outdir = mkdtempSync(join(tmpdir(), 'drawnext-fsm-test-'));
 after(() => rmSync(outdir, { recursive: true, force: true }));
 
 await esbuild.build({

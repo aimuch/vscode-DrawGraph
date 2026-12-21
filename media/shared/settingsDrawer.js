@@ -1,12 +1,12 @@
 // @ts-check
 // Slide-in Settings Drawer shared by Draw.io custom editors, Diagram Previews, and the
-// standalone DrawGraph Settings view. Uses pure DOM construction (no innerHTML) and
+// standalone DrawNext Settings view. Uses pure DOM construction (no innerHTML) and
 // host-injected bilingual dictionaries (简体中文 / English).
 (function () {
   /** @type {Record<'en' | 'zh-cn', Record<string, string>>} */
   const FALLBACK_STRINGS = {
-    en: { title: 'DrawGraph Settings', close: 'Close (Esc)', openVscodeSettings: 'Open Full DrawGraph Settings in VS Code' },
-    'zh-cn': { title: 'DrawGraph 设置', close: '关闭 (Esc)', openVscodeSettings: '在 VS Code 设置页中查看全部 DrawGraph 配置' },
+    en: { title: 'DrawNext Settings', close: 'Close (Esc)', openVscodeSettings: 'Open Full DrawNext Settings in VS Code' },
+    'zh-cn': { title: 'DrawNext 设置', close: '关闭 (Esc)', openVscodeSettings: '在 VS Code 设置页中查看全部 DrawNext 配置' },
   };
 
   /**
@@ -69,7 +69,7 @@
   /**
    * @param {{ postMessage: (msg: any) => void, standalone?: boolean, onVisibilityChange?: (open: boolean) => void }} opts
    */
-  function createDrawGraphSettingsDrawer(opts) {
+  function createDrawNextSettingsDrawer(opts) {
     const standalone = opts.standalone === true;
     /** @type {any} */
     let state = null;
@@ -793,5 +793,5 @@
   }
 
   // @ts-ignore attach to window for webviews
-  window.createDrawGraphSettingsDrawer = createDrawGraphSettingsDrawer;
+  window.createDrawNextSettingsDrawer = createDrawNextSettingsDrawer;
 })();

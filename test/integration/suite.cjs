@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vscode = require('vscode');
 
-const workspace = process.env.DRAWGRAPH_IT_WORKSPACE;
+const workspace = process.env.DRAWNEXT_IT_WORKSPACE;
 const file = (name) => vscode.Uri.file(path.join(workspace, name));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -38,14 +38,14 @@ const test = (name, fn) => tests.push({ name, fn });
 test('activates and registers languages', async () => {
   const doc = await vscode.workspace.openTextDocument(file('flowchart.mmd'));
   assert.equal(doc.languageId, 'mermaid');
-  const ext = vscode.extensions.getExtension('drawgraph.drawgraph');
+  const ext = vscode.extensions.getExtension('drawnext.drawnext');
   assert.ok(ext, 'extension found');
   api = await ext.activate();
   assert.equal(typeof api.extendMarkdownIt, 'function');
   const puml = await vscode.workspace.openTextDocument(file('sequence.puml'));
   assert.equal(puml.languageId, 'plantuml');
   const commands = await vscode.commands.getCommands(true);
-  for (const id of ['drawGraph.quickMenu', 'drawGraph.preview.open', 'drawGraph.preview.openToSide', 'drawGraph.drawio.new', 'drawGraph.drawio.exportSvg']) {
+  for (const id of ['drawNext.quickMenu', 'drawNext.preview.open', 'drawNext.preview.openToSide', 'drawNext.drawio.new', 'drawNext.drawio.exportSvg']) {
     assert.ok(commands.includes(id), `command ${id}`);
   }
 });
@@ -54,7 +54,7 @@ test('Mermaid preview renders, reports errors and recovers', async () => {
   const uri = file('flowchart.mmd');
   const doc = await vscode.workspace.openTextDocument(uri);
   await vscode.window.showTextDocument(doc);
-  await vscode.commands.executeCommand('drawGraph.preview.openToSide');
+  await vscode.commands.executeCommand('drawNext.preview.openToSide');
   const ok = await waitFor('mermaid rendered', () => previewOf(uri)?.status.state === 'rendered' && previewOf(uri).status);
   assert.ok(ok.width > 50 && ok.height > 50, `size ${ok.width}x${ok.height}`);
 
@@ -62,11 +62,11 @@ test('Mermaid preview renders, reports errors and recovers', async () => {
   await replaceAll(doc, 'flowchart TD\n  A --> ');
   const bad = await waitFor('mermaid error', () => previewOf(uri)?.status.state === 'error' && previewOf(uri).status);
   assert.match(bad.error, /Parse error|error/i);
-  await waitFor('mermaid diagnostic published', () => vscode.languages.getDiagnostics(uri).some((d) => d.source === 'DrawGraph'));
+  await waitFor('mermaid diagnostic published', () => vscode.languages.getDiagnostics(uri).some((d) => d.source === 'DrawNext'));
 
   await replaceAll(doc, good);
   await waitFor('mermaid recovered', () => previewOf(uri)?.status.state === 'rendered');
-  await waitFor('mermaid diagnostic cleared', () => vscode.languages.getDiagnostics(uri).filter((d) => d.source === 'DrawGraph').length === 0);
+  await waitFor('mermaid diagnostic cleared', () => vscode.languages.getDiagnostics(uri).filter((d) => d.source === 'DrawNext').length === 0);
   await vscode.commands.executeCommand('workbench.action.files.revert');
 });
 
@@ -75,7 +75,7 @@ test('PlantUML preview renders the block under the cursor (server mode)', async 
   const doc = await vscode.workspace.openTextDocument(uri);
   const editor = await vscode.window.showTextDocument(doc, vscode.ViewColumn.One);
   editor.selection = new vscode.Selection(3, 0, 3, 0);
-  await vscode.commands.executeCommand('drawGraph.preview.openToSide');
+  await vscode.commands.executeCommand('drawNext.preview.openToSide');
   const first = await waitFor('plantuml rendered', () => previewOf(uri)?.status.state === 'rendered' && { ...previewOf(uri).status }, 45000);
   assert.ok(first.width > 50, `first diagram width ${first.width}`);
 
@@ -97,9 +97,9 @@ test('PlantUML preview renders the block under the cursor (server mode)', async 
 test('Markdown preview plugin renders ```mermaid and ```plantuml blocks', async () => {
   const md = fs.readFileSync(path.join(workspace, 'notes.md'), 'utf8') + '\n```plantuml\nAlice -> Bob : hello\n```\n';
   const html = await vscode.commands.executeCommand('markdown.api.render', md);
-  assert.match(html, /class="drawgraph-mermaid/);
+  assert.match(html, /class="drawnext-mermaid/);
   assert.match(html, /sequenceDiagram/);
-  assert.match(html, /class="drawgraph-plantuml/);
+  assert.match(html, /class="drawnext-plantuml/);
   assert.match(html, /plantuml\.com\/plantuml\/svg\//);
 });
 
@@ -116,14 +116,14 @@ test('Document symbols, CodeLens, templates and preview lock work', async () => 
   const mmdUri = file('flowchart.mmd');
   const mmdDoc = await vscode.workspace.openTextDocument(mmdUri);
   await vscode.window.showTextDocument(mmdDoc, vscode.ViewColumn.One);
-  await vscode.commands.executeCommand('drawGraph.preview.openToSide');
+  await vscode.commands.executeCommand('drawNext.preview.openToSide');
   await waitFor('flowchart rendered before lock', () => previewOf(mmdUri)?.status.state === 'rendered');
   if (!previewOf(mmdUri).locked) {
-    await vscode.commands.executeCommand('drawGraph.preview.toggleLock');
+    await vscode.commands.executeCommand('drawNext.preview.toggleLock');
   }
   assert.equal(previewOf(mmdUri).locked, true, 'preview locked to flowchart.mmd');
 
-  await vscode.commands.executeCommand('drawGraph.diagram.newFromTemplate', 'mermaid-sequence');
+  await vscode.commands.executeCommand('drawNext.diagram.newFromTemplate', 'mermaid-sequence');
   const tplDoc = vscode.window.activeTextEditor?.document;
   assert.ok(tplDoc && tplDoc.isUntitled && tplDoc.getText().includes('sequenceDiagram'));
   await waitFor('template preview rendered while locked preview stays open', () => previewOf(tplDoc.uri)?.status.state === 'rendered');
@@ -136,7 +136,7 @@ test('Document symbols, CodeLens, templates and preview lock work', async () => 
 });
 
 test('new Mermaid diagram command opens an untitled file with a live preview', async () => {
-  await vscode.commands.executeCommand('drawGraph.mermaid.new');
+  await vscode.commands.executeCommand('drawNext.mermaid.new');
   const doc = vscode.window.activeTextEditor?.document;
   assert.ok(doc && doc.isUntitled && doc.languageId === 'mermaid');
   await waitFor('untitled preview rendered', () => previewOf(doc.uri)?.status.state === 'rendered');
@@ -149,19 +149,19 @@ test('draw.io custom editor loads, exports and reloads on external edits', async
   await vscode.commands.executeCommand('vscode.open', uri);
   const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
   assert.ok(tab.input instanceof vscode.TabInputCustom, 'opened in a custom editor');
-  assert.equal(tab.input.viewType, 'drawGraph.drawio');
+  assert.equal(tab.input.viewType, 'drawNext.drawio');
 
   await waitFor('draw.io loaded', () => drawioOf(uri)?.loads >= 1, 60000);
 
   const svgOut = file('out.drawio.svg');
-  await vscode.commands.executeCommand('drawGraph.drawio.exportSvg', svgOut);
+  await vscode.commands.executeCommand('drawNext.drawio.exportSvg', svgOut);
   const svg = fs.readFileSync(svgOut.fsPath, 'utf8');
   assert.match(svg, /^<svg/);
   assert.match(svg, /content="/, 'SVG embeds the diagram so it stays editable');
   assert.match(svg, /VS Code/);
 
   const pngOut = file('out.drawio.png');
-  await vscode.commands.executeCommand('drawGraph.drawio.exportPng', pngOut);
+  await vscode.commands.executeCommand('drawNext.drawio.exportPng', pngOut);
   const png = fs.readFileSync(pngOut.fsPath);
   assert.deepEqual([...png.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
 
@@ -173,7 +173,7 @@ test('draw.io custom editor loads, exports and reloads on external edits', async
   assert.ok(doc.isDirty);
 
   // Exports reflect the reloaded diagram.
-  await vscode.commands.executeCommand('drawGraph.drawio.exportSvg', svgOut);
+  await vscode.commands.executeCommand('drawNext.drawio.exportSvg', svgOut);
   assert.match(fs.readFileSync(svgOut.fsPath, 'utf8'), /Webview \(edited\)/);
   await vscode.commands.executeCommand('workbench.action.files.revert');
 });
@@ -182,7 +182,7 @@ test('new draw.io file can be created and opened', async () => {
   // Bypasses the save dialog: create the file the same way the command does, then open it.
   const uri = file('created.drawio');
   fs.writeFileSync(uri.fsPath, '');
-  await vscode.commands.executeCommand('vscode.openWith', uri, 'drawGraph.drawio');
+  await vscode.commands.executeCommand('vscode.openWith', uri, 'drawNext.drawio');
   await waitFor('empty draw.io file loaded', () => drawioOf(uri)?.loads >= 1, 60000);
 });
 
@@ -200,7 +200,7 @@ async function openDrawio(uri) {
   await vscode.commands.executeCommand('workbench.action.closeAllEditors');
   await vscode.commands.executeCommand('vscode.open', uri);
   const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
-  assert.ok(tab.input instanceof vscode.TabInputCustom && tab.input.viewType === 'drawGraph.drawio', 'opened in the draw.io editor');
+  assert.ok(tab.input instanceof vscode.TabInputCustom && tab.input.viewType === 'drawNext.drawio', 'opened in the draw.io editor');
   await waitFor('draw.io loaded', () => drawioOf(uri)?.loads >= 1, 60000);
   return vscode.workspace.openTextDocument(uri);
 }
@@ -209,7 +209,7 @@ test('.drawio.svg opens in draw.io, edits rewrite the SVG, and it reopens', asyn
   // Produce a real draw.io SVG from the example diagram.
   const svgUri = file('flow.drawio.svg');
   await openDrawio(file('architecture.drawio'));
-  await vscode.commands.executeCommand('drawGraph.drawio.exportSvg', svgUri);
+  await vscode.commands.executeCommand('drawNext.drawio.exportSvg', svgUri);
   const original = fs.readFileSync(svgUri.fsPath, 'utf8');
   assert.match(original, /content="/);
 
@@ -218,7 +218,7 @@ test('.drawio.svg opens in draw.io, edits rewrite the SVG, and it reopens', asyn
   assert.ok(!doc.isDirty, 'just opening the file must not modify it');
   // The diagram loaded from the SVG is the full original one.
   const loaded = file('loaded.drawio.svg');
-  await vscode.commands.executeCommand('drawGraph.drawio.exportSvg', loaded);
+  await vscode.commands.executeCommand('drawNext.drawio.exportSvg', loaded);
   const loadedSvg = fs.readFileSync(loaded.fsPath, 'utf8');
   for (const label of ['VS Code', 'Webview', 'draw.io (embed)', 'postMessage']) {
     assert.ok(loadedSvg.includes(label), `loaded diagram contains "${label}"`);
@@ -242,7 +242,7 @@ test('.drawio.svg opens in draw.io, edits rewrite the SVG, and it reopens', asyn
   // Reopening shows the edited diagram.
   await openDrawio(svgUri);
   const check = file('check.drawio.svg');
-  await vscode.commands.executeCommand('drawGraph.drawio.exportSvg', check);
+  await vscode.commands.executeCommand('drawNext.drawio.exportSvg', check);
   assert.match(fs.readFileSync(check.fsPath, 'utf8'), /Added in SVG/);
 });
 
@@ -277,16 +277,16 @@ test('external edits to a .drawio.svg reload the editor', async () => {
   await vscode.workspace.applyEdit(edit);
   await waitFor('reloaded', () => drawioOf(uri).loads > before, 30000);
   const check = file('check2.drawio.svg');
-  await vscode.commands.executeCommand('drawGraph.drawio.exportSvg', check);
+  await vscode.commands.executeCommand('drawNext.drawio.exportSvg', check);
   assert.match(fs.readFileSync(check.fsPath, 'utf8'), /Renamed outside/);
   await vscode.commands.executeCommand('workbench.action.files.revert');
 });
 
-test('drawGraph.drawio.svgColorScheme controls the colors written to SVG', async () => {
+test('drawNext.drawio.svgColorScheme controls the colors written to SVG', async () => {
   const uri = file('colors.drawio.svg');
   fs.writeFileSync(uri.fsPath, '');
   const doc = await openDrawio(uri);
-  const cfg = () => vscode.workspace.getConfiguration('drawGraph');
+  const cfg = () => vscode.workspace.getConfiguration('drawNext');
   const pinkFill = /#f8cecc|rgb\(248,\s*206,\s*204\)/i;
   const drawn = (svg) => svg.replace(/content="[^"]*"/, ''); // the picture, without the embedded diagram
   const shape = (label) => ({
@@ -317,7 +317,7 @@ test('drawGraph.drawio.svgColorScheme controls the colors written to SVG', async
     // "Export as SVG" follows the setting too.
     await cfg().update('drawio.svgColorScheme', 'light', vscode.ConfigurationTarget.Global);
     const exported = file('colors-export.svg');
-    await vscode.commands.executeCommand('drawGraph.drawio.exportSvg', exported);
+    await vscode.commands.executeCommand('drawNext.drawio.exportSvg', exported);
     assert.equal(scheme(fs.readFileSync(exported.fsPath, 'utf8')), 'light');
   } finally {
     await cfg().update('drawio.svgColorScheme', undefined, vscode.ConfigurationTarget.Global);
@@ -328,14 +328,14 @@ test('drawGraph.drawio.svgColorScheme controls the colors written to SVG', async
 test('.drawio.png opens in draw.io, edits rewrite valid PNG with embedded diagram, and Mermaid converts to draw.io', async () => {
   const pngUri = file('editable.drawio.png');
   await openDrawio(file('architecture.drawio'));
-  await vscode.commands.executeCommand('drawGraph.drawio.exportPng', pngUri);
+  await vscode.commands.executeCommand('drawNext.drawio.exportPng', pngUri);
   const initialPng = fs.readFileSync(pngUri.fsPath);
   assert.deepEqual([...initialPng.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
 
   await vscode.commands.executeCommand('workbench.action.closeAllEditors');
   await vscode.commands.executeCommand('vscode.open', pngUri);
   const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
-  assert.ok(tab.input instanceof vscode.TabInputCustom && tab.input.viewType === 'drawGraph.drawioPng', 'opened in drawioPng editor');
+  assert.ok(tab.input instanceof vscode.TabInputCustom && tab.input.viewType === 'drawNext.drawioPng', 'opened in drawioPng editor');
   await waitFor('drawioPng loaded', () => drawioOf(pngUri)?.loads >= 1, 60000);
 
   const beforeChanges = drawioOf(pngUri).changes;
@@ -344,13 +344,13 @@ test('.drawio.png opens in draw.io, edits rewrite valid PNG with embedded diagra
   await vscode.commands.executeCommand('workbench.action.files.save');
 
   const checkSvg = file('from-png-check.drawio.svg');
-  await vscode.commands.executeCommand('drawGraph.drawio.exportSvg', checkSvg);
+  await vscode.commands.executeCommand('drawNext.drawio.exportSvg', checkSvg);
   assert.match(fs.readFileSync(checkSvg.fsPath, 'utf8'), /PNG Editable Node/);
 
   // Convert a Mermaid diagram directly into a saved .drawio file and verify draw.io loads it.
   const convertedUri = file('from-mermaid.drawio');
   await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-  await vscode.commands.executeCommand('drawGraph.mermaid.openInDrawio', file('flowchart.mmd'), undefined, convertedUri);
+  await vscode.commands.executeCommand('drawNext.mermaid.openInDrawio', file('flowchart.mmd'), undefined, convertedUri);
   await waitFor(
     'Mermaid converted, saved, and loaded in draw.io',
     () =>
@@ -442,14 +442,14 @@ test('VS Code shortcuts work while the draw.io editor has focus', async () => {
     await waitFor('Cmd/Ctrl+W closed the editor', () => !drawioOf(uri), 5000);
 
     // With the setting off, draw.io keeps the keys (Cmd/Ctrl+Shift+P toggles its format panel).
-    await vscode.workspace.getConfiguration('drawGraph').update('drawio.vscodeShortcuts', false, vscode.ConfigurationTarget.Global);
+    await vscode.workspace.getConfiguration('drawNext').update('drawio.vscodeShortcuts', false, vscode.ConfigurationTarget.Global);
     await openDrawio(uri);
     await focusCanvas();
     await cdp.key('P', 'KeyP', 80, PRIMARY | 8);
-    assert.ok(!(await cdp.evaluate(quickInputOpen)), 'not forwarded when drawGraph.drawio.vscodeShortcuts is false');
+    assert.ok(!(await cdp.evaluate(quickInputOpen)), 'not forwarded when drawNext.drawio.vscodeShortcuts is false');
     await cdp.key('P', 'KeyP', 80, PRIMARY | 8); // toggle draw.io's format panel back
   } finally {
-    await vscode.workspace.getConfiguration('drawGraph').update('drawio.vscodeShortcuts', undefined, vscode.ConfigurationTarget.Global);
+    await vscode.workspace.getConfiguration('drawNext').update('drawio.vscodeShortcuts', undefined, vscode.ConfigurationTarget.Global);
     await vscode.commands.executeCommand('workbench.action.closeQuickOpen');
     cdp.close();
   }
@@ -480,17 +480,17 @@ test('IntelliSense, formatting, URL generation, batch export, source extraction 
 
   // 2. Shareable PlantUML URL generation
   const pumlUri = file('sequence.puml');
-  const mdSnippet = await vscode.commands.executeCommand('drawGraph.plantuml.generateUrl', pumlUri, 'markdown');
+  const mdSnippet = await vscode.commands.executeCommand('drawNext.plantuml.generateUrl', pumlUri, 'markdown');
   assert.match(String(mdSnippet), /^!\[diagram\]\(https:\/\/www\.plantuml\.com\/plantuml\/svg\/[0-9A-Za-z\-_]+\)$/);
 
   // 3. Batch export all diagrams in multi-block PlantUML + extract embedded PlantUML source from SVG
   const batchOutDir = vscode.Uri.file(fs.mkdtempSync(path.join(workspace, 'batch-out-')));
   try {
-    const exportedUris = await vscode.commands.executeCommand('drawGraph.exportDocumentDiagrams', pumlUri, 'svg', batchOutDir);
+    const exportedUris = await vscode.commands.executeCommand('drawNext.exportDocumentDiagrams', pumlUri, 'svg', batchOutDir);
     assert.ok(Array.isArray(exportedUris) && exportedUris.length >= 2, `batch exported ${exportedUris?.length} SVGs`);
     assert.ok(fs.existsSync(exportedUris[0].fsPath));
 
-    const extractedPumlDoc = await vscode.commands.executeCommand('drawGraph.extractSource', exportedUris[0]);
+    const extractedPumlDoc = await vscode.commands.executeCommand('drawNext.extractSource', exportedUris[0]);
     assert.ok(extractedPumlDoc, 'extracted embedded PlantUML source from server-rendered SVG');
     assert.equal(extractedPumlDoc.languageId, 'plantuml');
     assert.match(extractedPumlDoc.getText(), /@startuml/);
@@ -505,14 +505,14 @@ test('IntelliSense, formatting, URL generation, batch export, source extraction 
   const dioSvgUri = file('linked.dio.svg');
   fs.writeFileSync(dioSvgUri.fsPath, '');
   const dioDoc = await openDrawio(dioSvgUri);
-  assert.ok(await vscode.commands.executeCommand('drawGraph.drawio.insertCodeSymbol', 'PreviewManager'));
+  assert.ok(await vscode.commands.executeCommand('drawNext.drawio.insertCodeSymbol', 'PreviewManager'));
   await waitFor('.dio.svg updated with code symbol node', () => dioDoc.getText().includes('#PreviewManager'), 30000);
   await dioDoc.save();
 
-  const extractedXmlDoc = await vscode.commands.executeCommand('drawGraph.extractSource', dioSvgUri);
+  const extractedXmlDoc = await vscode.commands.executeCommand('drawNext.extractSource', dioSvgUri);
   assert.ok(extractedXmlDoc && extractedXmlDoc.getText().includes('#PreviewManager'), 'extracted mxfile XML from .dio.svg');
 
-  const jumped = await vscode.commands.executeCommand('drawGraph.drawio.navigateCodeLinks', 'flowchart.mmd:2');
+  const jumped = await vscode.commands.executeCommand('drawNext.drawio.navigateCodeLinks', 'flowchart.mmd:2');
   assert.equal(jumped, true, 'Code Link jumped to workspace file:line');
   assert.ok(vscode.window.activeTextEditor?.document.uri.fsPath.endsWith('flowchart.mmd'));
   await vscode.commands.executeCommand('workbench.action.closeAllEditors');
@@ -547,7 +547,7 @@ async function evalInTarget(predicate, expression) {
 }
 
 test('Settings Drawer, runtime Chinese/English switching, and Draw.io GitHub badge hiding work', async () => {
-  const cfg = () => vscode.workspace.getConfiguration('drawGraph');
+  const cfg = () => vscode.workspace.getConfiguration('drawNext');
   try {
     // 1. Open Draw.io, verify bottom-right GitHub icon is hidden via configure CSS, and open Settings Drawer
     const uri = file('architecture.drawio');
@@ -573,7 +573,7 @@ test('Settings Drawer, runtime Chinese/English switching, and Draw.io GitHub bad
     }
 
     // Open slide-in Settings Drawer over active Draw.io editor
-    await vscode.commands.executeCommand('drawGraph.openSettings');
+    await vscode.commands.executeCommand('drawNext.openSettings');
     await waitFor(
       'Settings Drawer active in Draw.io webview',
       async () => {
@@ -739,11 +739,11 @@ test('v0.3 language intelligence, converters, PDF/multi-page export, code-to-dia
   }
 
   // 2. PlantUML <-> Mermaid Converters & Universal PDF Export & Multi-Page Draw.io Export
-  const convMmdDoc = await vscode.commands.executeCommand('drawGraph.convert.plantumlToMermaid', file('sequence.puml'));
+  const convMmdDoc = await vscode.commands.executeCommand('drawNext.convert.plantumlToMermaid', file('sequence.puml'));
   assert.ok(convMmdDoc && convMmdDoc.languageId === 'mermaid' && convMmdDoc.getText().includes('sequenceDiagram'));
   await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
 
-  const convPumlDoc = await vscode.commands.executeCommand('drawGraph.convert.mermaidToPlantuml', file('flowchart.mmd'));
+  const convPumlDoc = await vscode.commands.executeCommand('drawNext.convert.mermaidToPlantuml', file('flowchart.mmd'));
   assert.ok(convPumlDoc && convPumlDoc.languageId === 'plantuml' && convPumlDoc.getText().includes('@startuml'));
   await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
 
@@ -759,21 +759,21 @@ test('v0.3 language intelligence, converters, PDF/multi-page export, code-to-dia
       '</mxfile>',
   );
   try {
-    await vscode.commands.executeCommand('drawGraph.exportPdf', file('flowchart.mmd'), pdfOut);
+    await vscode.commands.executeCommand('drawNext.exportPdf', file('flowchart.mmd'), pdfOut);
     const pdfBytes = fs.readFileSync(pdfOut.fsPath);
     assert.ok(pdfBytes.subarray(0, 8).toString('latin1').startsWith('%PDF-1.4'), 'valid PDF 1.4 exported from Mermaid');
 
-    const pageFiles = await vscode.commands.executeCommand('drawGraph.drawio.exportAllPages', multiDrawio, 'svg', multiDir);
+    const pageFiles = await vscode.commands.executeCommand('drawNext.drawio.exportAllPages', multiDrawio, 'svg', multiDir);
     assert.equal(pageFiles.length, 2, 'exported 2 Draw.io pages');
     assert.match(fs.readFileSync(pageFiles[0].fsPath, 'utf8'), /Alpha/);
     assert.match(fs.readFileSync(pageFiles[1].fsPath, 'utf8'), /Beta/);
 
-    const multiPdfFiles = await vscode.commands.executeCommand('drawGraph.drawio.exportAllPages', multiDrawio, 'pdf', multiDir);
+    const multiPdfFiles = await vscode.commands.executeCommand('drawNext.drawio.exportAllPages', multiDrawio, 'pdf', multiDir);
     assert.equal(multiPdfFiles.length, 1, 'exported unopened multi-page Draw.io directly to single PDF');
     assert.match(fs.readFileSync(multiPdfFiles[0].fsPath, 'latin1'), /\/Count 2/);
 
     // 3. Diagram Explorer TreeView indexes workspace diagrams + multi-page children
-    api.diagnostics.diagramExplorer && await vscode.commands.executeCommand('drawGraph.diagramExplorer.refresh');
+    api.diagnostics.diagramExplorer && await vscode.commands.executeCommand('drawNext.diagramExplorer.refresh');
     const treeEntries = await api.diagnostics.diagramExplorer();
     assert.ok(treeEntries.some((e) => e.label === 'multipage.drawio' && e.childCount === 2), 'Explorer indexed multipage.drawio with 2 pages');
     assert.ok(treeEntries.some((e) => e.label === 'notes.md' && e.childCount >= 1), 'Explorer indexed Markdown diagram fences');
@@ -796,17 +796,17 @@ test('v0.3 language intelligence, converters, PDF/multi-page export, code-to-dia
   );
   fs.writeFileSync(mdTemp.fsPath, '# Architecture\n\n```mermaid\nflowchart LR\n  Client --> Server\n```\n');
   try {
-    const genClsDoc = await vscode.commands.executeCommand('drawGraph.generateClassDiagram', sampleTs, 'mermaid');
+    const genClsDoc = await vscode.commands.executeCommand('drawNext.generateClassDiagram', sampleTs, 'mermaid');
     assert.ok(genClsDoc && genClsDoc.getText().includes('MemoryStore'), 'generated Mermaid class diagram from TypeScript');
     await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
 
-    const genDepDoc = await vscode.commands.executeCommand('drawGraph.generateDependencyDiagram', sampleTs, 'mermaid');
+    const genDepDoc = await vscode.commands.executeCommand('drawNext.generateDependencyDiagram', sampleTs, 'mermaid');
     assert.ok(genDepDoc && genDepDoc.getText().includes('sampleService.ts') && genDepDoc.getText().includes('sampleHelper.ts'));
     await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
 
     // SQL DDL -> Mermaid erDiagram generator & static syntax linter without preview open
     const sqlDoc = await vscode.commands.executeCommand(
-      'drawGraph.generateFromData',
+      'drawNext.generateFromData',
       'CREATE TABLE users (id INT PRIMARY KEY);\nCREATE TABLE orders (id INT PRIMARY KEY, user_id INT REFERENCES users(id));',
       'mermaid',
     );
@@ -820,17 +820,17 @@ test('v0.3 language intelligence, converters, PDF/multi-page export, code-to-dia
       await vscode.workspace.openTextDocument(badStaticUri);
       await waitFor(
         'static syntax diagnostic without preview panel',
-        () => vscode.languages.getDiagnostics(badStaticUri).some((d) => d.source === 'DrawGraph' && /subgraph/i.test(d.message)),
+        () => vscode.languages.getDiagnostics(badStaticUri).some((d) => d.source === 'DrawNext' && /subgraph/i.test(d.message)),
         5000,
       );
     } finally {
       if (fs.existsSync(badStaticUri.fsPath)) fs.unlinkSync(badStaticUri.fsPath);
     }
 
-    await vscode.commands.executeCommand('drawGraph.markdown.exportFence', mdTemp, 0, 'svg', fenceSvg);
+    await vscode.commands.executeCommand('drawNext.markdown.exportFence', mdTemp, 0, 'svg', fenceSvg);
     assert.match(fs.readFileSync(fenceSvg.fsPath, 'utf8'), /^<svg/);
 
-    await vscode.commands.executeCommand('drawGraph.markdown.extractToDrawioSvg', mdTemp, 0, extractedSvg);
+    await vscode.commands.executeCommand('drawNext.markdown.extractToDrawioSvg', mdTemp, 0, extractedSvg);
     assert.match(fs.readFileSync(extractedSvg.fsPath, 'utf8'), /content="&lt;mxfile/);
     const updatedMd = await vscode.workspace.openTextDocument(mdTemp);
     assert.match(updatedMd.getText(), /!\[diagram\]\(\.\/extract-demo-1\.drawio\.svg\)/);
@@ -856,13 +856,13 @@ test('v0.3 language intelligence, converters, PDF/multi-page export, code-to-dia
     ]),
   );
   try {
-    await vscode.commands.executeCommand('drawGraph.visualDiffFiles', file('architecture.drawio'), diffV2);
+    await vscode.commands.executeCommand('drawNext.visualDiffFiles', file('architecture.drawio'), diffV2);
     await waitFor('visual diff webview ready', () => api.diagnostics.visualDiffs().some((d) => d.ready), 15000);
 
     // Presentation mode toggle in Mermaid preview
     const mmdDoc = await vscode.workspace.openTextDocument(file('flowchart.mmd'));
     await vscode.window.showTextDocument(mmdDoc, vscode.ViewColumn.One);
-    await vscode.commands.executeCommand('drawGraph.preview.openToSide');
+    await vscode.commands.executeCommand('drawNext.preview.openToSide');
     await waitFor('flowchart preview ready', () => previewOf(file('flowchart.mmd'))?.status.state === 'rendered');
     const toggledPresent = await waitFor(
       'presentation mode toggled in preview webview',
@@ -888,14 +888,14 @@ test('v0.3 language intelligence, converters, PDF/multi-page export, code-to-dia
     assert.equal(toggledPresent, true);
 
     // Offline pack import -> loopback HTTP server serves index.html -> remove cleans up
-    const imported = await vscode.commands.executeCommand('drawGraph.drawio.importOfflinePack', packZip);
+    const imported = await vscode.commands.executeCommand('drawNext.drawio.importOfflinePack', packZip);
     assert.equal(imported, true);
     const packState = api.diagnostics.offlinePack();
     assert.equal(packState.installed, true);
     assert.ok(packState.serverOrigin && packState.serverOrigin.startsWith('http://127.0.0.1:'));
     const servedHtml = await (await fetch(`${packState.serverOrigin}/index.html`)).text();
     assert.match(servedHtml, /Offline Draw\.io Pack/);
-    await vscode.commands.executeCommand('drawGraph.drawio.removeOfflinePack');
+    await vscode.commands.executeCommand('drawNext.drawio.removeOfflinePack');
     assert.equal(api.diagnostics.offlinePack().installed, false);
   } finally {
     if (fs.existsSync(diffV2.fsPath)) fs.unlinkSync(diffV2.fsPath);
@@ -910,7 +910,7 @@ test('v0.4 DOT & WaveDrom previews, broken-link audit & rename sync, Draw.io->Me
   const dotUri = file('topology.dot');
   const waveUri = file('spi.wavedrom');
   const htmlOut = file('architecture-bundle.html');
-  const libUri = vscode.Uri.joinPath(vscode.Uri.file(workspace), '.vscode', 'drawgraph-library.xml');
+  const libUri = vscode.Uri.joinPath(vscode.Uri.file(workspace), '.vscode', 'drawnext-library.xml');
   const movedSrcOld = file('oldModule.ts');
   const movedSrcNew = file('renamedModule.ts');
   const linkedMmd = file('linked-arch.mmd');
@@ -925,7 +925,7 @@ test('v0.4 DOT & WaveDrom previews, broken-link audit & rename sync, Draw.io->Me
 
   try {
     // 1. Native Graphviz DOT & WaveDrom live previews + Document Symbols
-    await vscode.commands.executeCommand('drawGraph.preview.open', dotUri);
+    await vscode.commands.executeCommand('drawNext.preview.open', dotUri);
     await waitFor(
       'DOT preview rendered',
       () => previewOf(dotUri)?.status.state === 'rendered' && previewOf(dotUri)?.status.width > 50,
@@ -934,7 +934,7 @@ test('v0.4 DOT & WaveDrom previews, broken-link audit & rename sync, Draw.io->Me
     const dotSyms = await vscode.commands.executeCommand('vscode.executeDocumentSymbolProvider', dotUri);
     assert.ok(Array.isArray(dotSyms) && dotSyms.length >= 1, 'DOT DocumentSymbolProvider returned outline');
 
-    await vscode.commands.executeCommand('drawGraph.preview.open', waveUri);
+    await vscode.commands.executeCommand('drawNext.preview.open', waveUri);
     await waitFor(
       'WaveDrom preview rendered',
       () => previewOf(waveUri)?.status.state === 'rendered' && previewOf(waveUri)?.status.width > 50,
@@ -946,8 +946,8 @@ test('v0.4 DOT & WaveDrom previews, broken-link audit & rename sync, Draw.io->Me
       'markdown.api.render',
       '```dot\ndigraph X { A -> B }\n```\n\n```wavedrom\n{"reg":[{"bits":8,"name":"CTRL"}]}\n```',
     );
-    assert.match(mdRendered, /drawgraph-dot/, 'Markdown rendered DOT block');
-    assert.match(mdRendered, /drawgraph-wavedrom/, 'Markdown rendered WaveDrom block');
+    assert.match(mdRendered, /drawnext-dot/, 'Markdown rendered DOT block');
+    assert.match(mdRendered, /drawnext-wavedrom/, 'Markdown rendered WaveDrom block');
 
     // 3. Broken Code-Link warning diagnostic + Workspace Audit + File-Rename Auto-Sync
     await vscode.workspace.openTextDocument(linkedMmd);
@@ -956,7 +956,7 @@ test('v0.4 DOT & WaveDrom previews, broken-link audit & rename sync, Draw.io->Me
       () => vscode.languages.getDiagnostics(linkedMmd).some((d) => d.code === 'broken-code-link'),
       5000,
     );
-    const brokenList = await vscode.commands.executeCommand('drawGraph.checkCodeLinks', false);
+    const brokenList = await vscode.commands.executeCommand('drawNext.checkCodeLinks', false);
     assert.ok(Array.isArray(brokenList) && brokenList.some((b) => b.target.includes('nonExistentTarget.ts')));
 
     const renameEdit = new vscode.WorkspaceEdit();
@@ -981,16 +981,16 @@ test('v0.4 DOT & WaveDrom previews, broken-link audit & rename sync, Draw.io->Me
     );
 
     // 5. Draw.io -> Mermaid & PlantUML reverse conversion + Standalone Interactive HTML export
-    const revMmdDoc = await vscode.commands.executeCommand('drawGraph.convert.drawioToMermaid', file('architecture.drawio'));
+    const revMmdDoc = await vscode.commands.executeCommand('drawNext.convert.drawioToMermaid', file('architecture.drawio'));
     assert.ok(revMmdDoc && revMmdDoc.languageId === 'mermaid' && revMmdDoc.getText().includes('flowchart'));
     await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
 
-    await vscode.commands.executeCommand('drawGraph.exportHtml', file('architecture.drawio'), htmlOut);
+    await vscode.commands.executeCommand('drawNext.exportHtml', file('architecture.drawio'), htmlOut);
     assert.match(fs.readFileSync(htmlOut.fsPath, 'utf8'), /<!DOCTYPE html>/);
 
     // 6. Spec (Prisma) & Infra (Docker Compose) generators + Workspace Library Scaffolder
     const prismaDoc = await vscode.commands.executeCommand(
-      'drawGraph.generateFromSpec',
+      'drawNext.generateFromSpec',
       'model Account { id Int @id\n sessions Session[] }\nmodel Session { id Int @id\n accountId Int\n account Account @relation(fields: [accountId], references: [id]) }',
       'mermaid',
     );
@@ -998,15 +998,15 @@ test('v0.4 DOT & WaveDrom previews, broken-link audit & rename sync, Draw.io->Me
     await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
 
     const composeDoc = await vscode.commands.executeCommand(
-      'drawGraph.generateInfraDiagram',
+      'drawNext.generateInfraDiagram',
       'services:\n  web:\n    image: nginx\n    depends_on: [redis]\n  redis:\n    image: redis:7\n',
       'mermaid',
     );
     assert.ok(composeDoc && composeDoc.getText().includes('SVC_redis'));
     await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
 
-    const createdLib = await vscode.commands.executeCommand('drawGraph.drawio.createWorkspaceLibrary', libUri);
-    assert.ok(createdLib && fs.existsSync(libUri.fsPath), 'Created .vscode/drawgraph-library.xml');
+    const createdLib = await vscode.commands.executeCommand('drawNext.drawio.createWorkspaceLibrary', libUri);
+    assert.ok(createdLib && fs.existsSync(libUri.fsPath), 'Created .vscode/drawnext-library.xml');
   } finally {
     for (const u of [dotUri, waveUri, htmlOut, libUri, movedSrcOld, movedSrcNew, linkedMmd]) {
       if (fs.existsSync(u.fsPath)) fs.unlinkSync(u.fsPath);
@@ -1066,7 +1066,7 @@ test('v0.5 AI Diagram Studio, Multi-Provider SSE Streaming, SecretStorage, Synta
 
   await new Promise((resolve) => mockServer.listen(0, '127.0.0.1', resolve));
   const port = mockServer.address().port;
-  const cfg = vscode.workspace.getConfiguration('drawGraph');
+  const cfg = vscode.workspace.getConfiguration('drawNext');
   const brokenUri = file('ai-broken.mmd');
 
   try {
@@ -1076,18 +1076,18 @@ test('v0.5 AI Diagram Studio, Multi-Provider SSE Streaming, SecretStorage, Synta
 
     // 1. SecretStorage API key + /v1/models auto-discovery
     const keySaved = await vscode.commands.executeCommand(
-      'drawGraph.ai.setApiKey',
+      'drawNext.ai.setApiKey',
       'OpenAI Compatible',
-      'sk-test-drawgraph-v05',
+      'sk-test-drawnext-v05',
     );
     assert.equal(keySaved, true);
 
-    const models = await vscode.commands.executeCommand('drawGraph.ai.discoverModels', 'OpenAI Compatible', true);
+    const models = await vscode.commands.executeCommand('drawNext.ai.discoverModels', 'OpenAI Compatible', true);
     assert.deepEqual(models, ['mock-architect-v1', 'mock-r1-reasoner']);
-    assert.equal(sawAuthHeader, 'Bearer sk-test-drawgraph-v05');
+    assert.equal(sawAuthHeader, 'Bearer sk-test-drawnext-v05');
 
     // 2. Prompt -> Diagram generation (SSE streaming + <think> stripping + live preview)
-    const genRes = await vscode.commands.executeCommand('drawGraph.ai.generateDiagram', {
+    const genRes = await vscode.commands.executeCommand('drawNext.ai.generateDiagram', {
       prompt: 'Gateway to Order service',
       format: 'mermaid',
       openNewIfNoTarget: true,
@@ -1102,7 +1102,7 @@ test('v0.5 AI Diagram Studio, Multi-Provider SSE Streaming, SecretStorage, Synta
     );
 
     // 3. Natural-language diagram modification in-place
-    const modRes = await vscode.commands.executeCommand('drawGraph.ai.modifyDiagram', {
+    const modRes = await vscode.commands.executeCommand('drawNext.ai.modifyDiagram', {
       prompt: 'Insert Redis cache before Order Service',
       targetUri: genRes.appliedUri,
       applyImmediately: true,
@@ -1113,7 +1113,7 @@ test('v0.5 AI Diagram Studio, Multi-Provider SSE Streaming, SecretStorage, Synta
     assert.match(updatedDoc.getText(), /Redis Cache/);
 
     // 4. Interactive AI Diagram Studio webview boots and reaches ready state + explicit FSM introspection
-    await vscode.commands.executeCommand('drawGraph.ai.openStudio', {
+    await vscode.commands.executeCommand('drawNext.ai.openStudio', {
       targetUri: genRes.appliedUri,
       mode: 'modify',
     });
@@ -1139,14 +1139,14 @@ test('v0.5 AI Diagram Studio, Multi-Provider SSE Streaming, SecretStorage, Synta
       new vscode.Range(0, 0, 1, 5),
     );
     assert.ok(
-      Array.isArray(actions) && actions.some((a) => a.command?.command === 'drawGraph.ai.fixSyntax'),
+      Array.isArray(actions) && actions.some((a) => a.command?.command === 'drawNext.ai.fixSyntax'),
       'Quick Fix lightbulb exposes Fix Diagram Syntax with AI',
     );
-    await vscode.commands.executeCommand('drawGraph.ai.fixSyntax', brokenUri, 'Unclosed subgraph', true);
+    await vscode.commands.executeCommand('drawNext.ai.fixSyntax', brokenUri, 'Unclosed subgraph', true);
     assert.match(brokenDoc.getText(), /subgraph FixedGroup[\s\S]*end/);
 
     // 6. Architecture review structured findings
-    const explainRes = await vscode.commands.executeCommand('drawGraph.ai.explainDiagram', {
+    const explainRes = await vscode.commands.executeCommand('drawNext.ai.explainDiagram', {
       targetUri: genRes.appliedUri,
       headless: true,
       skipConsent: true,
@@ -1155,7 +1155,7 @@ test('v0.5 AI Diagram Studio, Multi-Provider SSE Streaming, SecretStorage, Synta
   } finally {
     mockServer.close();
     if (fs.existsSync(brokenUri.fsPath)) fs.unlinkSync(brokenUri.fsPath);
-    await vscode.commands.executeCommand('drawGraph.ai.clearApiKey', 'OpenAI Compatible', true);
+    await vscode.commands.executeCommand('drawNext.ai.clearApiKey', 'OpenAI Compatible', true);
     await cfg.update('ai.provider', undefined, vscode.ConfigurationTarget.Global);
     await cfg.update('ai.baseUrl', undefined, vscode.ConfigurationTarget.Global);
     await cfg.update('ai.model', undefined, vscode.ConfigurationTarget.Global);
@@ -1169,7 +1169,7 @@ test('v0.6: D2 live preview, Markdown ```d2 & publish compiler, cross-diagram se
   const mdUri = file('v06-publish.md');
   const drawioMultiUri = file('v06-compressed-multi.drawio');
   const driftSrcUri = file('v06BillingEngine.ts');
-  const styleGuideUri = file('.vscode/drawgraph-ai.md');
+  const styleGuideUri = file('.vscode/drawnext-ai.md');
   const ciRootUri = file('v06-ci-temp');
   const { deflateRawSync } = require('node:zlib');
 
@@ -1197,7 +1197,7 @@ test('v0.6: D2 live preview, Markdown ```d2 & publish compiler, cross-diagram se
     const d2Doc = await vscode.workspace.openTextDocument(d2Uri);
     assert.equal(d2Doc.languageId, 'd2');
     await vscode.window.showTextDocument(d2Doc, vscode.ViewColumn.One);
-    await vscode.commands.executeCommand('drawGraph.preview.openToSide', d2Uri);
+    await vscode.commands.executeCommand('drawNext.preview.openToSide', d2Uri);
     await waitFor(
       'D2 preview renders SVG',
       () =>
@@ -1208,19 +1208,19 @@ test('v0.6: D2 live preview, Markdown ```d2 & publish compiler, cross-diagram se
     );
 
     // 2. Cross-diagram node search finds D2 node label AND compressed multi-page Draw.io Page 2 with pageIndex === 1
-    const searchHits = await vscode.commands.executeCommand('drawGraph.searchDiagrams', 'Billing Gateway');
+    const searchHits = await vscode.commands.executeCommand('drawNext.searchDiagrams', 'Billing Gateway');
     assert.ok(
       Array.isArray(searchHits) && searchHits.some((h) => h.diagramType === 'd2' && h.label.includes('Billing Gateway')),
       'Cross-diagram search indexed D2 node',
     );
-    const drawioHits = await vscode.commands.executeCommand('drawGraph.searchDiagrams', 'CompressedPageTwoNode');
+    const drawioHits = await vscode.commands.executeCommand('drawNext.searchDiagrams', 'CompressedPageTwoNode');
     assert.ok(
       Array.isArray(drawioHits) && drawioHits.some((h) => h.diagramType === 'drawio' && h.line === 1 && h.pageName === 'Detail'),
       'Cross-diagram search decompressed Draw.io Page 2 and preserved pageIndex === 1',
     );
 
     // 3. Architecture drift detection finds undocumented V06BillingEngine
-    const driftReport = await vscode.commands.executeCommand('drawGraph.checkArchitectureDrift', false);
+    const driftReport = await vscode.commands.executeCommand('drawNext.checkArchitectureDrift', false);
     assert.ok(
       driftReport &&
         driftReport.undocumentedCodeItems.some((u) => u.name === 'V06BillingEngine'),
@@ -1228,7 +1228,7 @@ test('v0.6: D2 live preview, Markdown ```d2 & publish compiler, cross-diagram se
     );
 
     // 4. Markdown One-Click Publish Compiler renders ```d2 fence AND ![ArchImg](.drawio) without double `!`
-    const pubRes = await vscode.commands.executeCommand('drawGraph.markdown.compilePublish', mdUri, 'svg');
+    const pubRes = await vscode.commands.executeCommand('drawNext.markdown.compilePublish', mdUri, 'svg');
     assert.ok(pubRes && pubRes.renderedCount === 2 && pubRes.assetUris.length === 2);
     assert.ok(fs.existsSync(pubRes.outputMarkdownUri.fsPath));
     const pubMd = fs.readFileSync(pubRes.outputMarkdownUri.fsPath, 'utf8');
@@ -1238,10 +1238,10 @@ test('v0.6: D2 live preview, Markdown ```d2 & publish compiler, cross-diagram se
     assert.match(fs.readFileSync(pubRes.assetUris[0].fsPath, 'utf8'), /^<svg\b/);
 
     // 5. CI Workflow scaffolder & AI Style Guide scaffolder
-    const ciRes = await vscode.commands.executeCommand('drawGraph.ci.createWorkflow', ciRootUri);
+    const ciRes = await vscode.commands.executeCommand('drawNext.ci.createWorkflow', ciRootUri);
     assert.ok(ciRes && fs.existsSync(ciRes.workflowUri.fsPath) && fs.existsSync(ciRes.scriptUri.fsPath));
 
-    const guideOut = await vscode.commands.executeCommand('drawGraph.ai.createStyleGuide', styleGuideUri);
+    const guideOut = await vscode.commands.executeCommand('drawNext.ai.createStyleGuide', styleGuideUri);
     assert.ok(guideOut && fs.existsSync(styleGuideUri.fsPath));
   } finally {
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');

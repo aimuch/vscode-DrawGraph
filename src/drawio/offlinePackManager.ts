@@ -136,7 +136,7 @@ export class OfflinePackManager implements vscode.Disposable {
         return;
       }
       try {
-        const metaRaw = fs.readFileSync(path.join(this.packDir, '.drawgraph-pack.json'), 'utf8');
+        const metaRaw = fs.readFileSync(path.join(this.packDir, '.drawnext-pack.json'), 'utf8');
         const meta = JSON.parse(metaRaw) as { fileCount?: number };
         this.cachedFileCount = typeof meta.fileCount === 'number' ? meta.fileCount : 1;
       } catch {
@@ -308,7 +308,7 @@ export class OfflinePackManager implements vscode.Disposable {
         await fsp.writeFile(dest, entry.data);
       }
       await fsp.writeFile(
-        path.join(resolvedStaging, '.drawgraph-pack.json'),
+        path.join(resolvedStaging, '.drawnext-pack.json'),
         JSON.stringify({ installedAt: new Date().toISOString(), fileCount: entries.length }, null, 2),
         'utf8',
       );

@@ -7,7 +7,7 @@ import { after, test } from 'node:test';
 import { deflateSync } from 'node:zlib';
 import * as esbuild from 'esbuild';
 
-const outdir = mkdtempSync(join(tmpdir(), 'drawgraph-png-test-'));
+const outdir = mkdtempSync(join(tmpdir(), 'drawnext-png-test-'));
 after(() => rmSync(outdir, { recursive: true, force: true }));
 
 await esbuild.build({

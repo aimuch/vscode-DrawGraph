@@ -21,7 +21,7 @@ export function initL10n(extensionPath: string): void {
 }
 
 export function getLanguageSetting(): LanguageSetting {
-  return normalizeLanguageSetting(vscode.workspace.getConfiguration('drawGraph').get<string>('language', 'Auto'));
+  return normalizeLanguageSetting(vscode.workspace.getConfiguration('drawNext').get<string>('language', 'Auto'));
 }
 
 export function getLanguage(): ResolvedLanguage {
@@ -51,7 +51,7 @@ function getBundle(lang: ResolvedLanguage): Record<string, string> | null {
 }
 
 /**
- * Translates `message` according to `drawGraph.language` (`Auto` / `Simplified Chinese` / `English`),
+ * Translates `message` according to `drawNext.language` (`Auto` / `Simplified Chinese` / `English`),
  * allowing immediate runtime switching between Chinese and English independent of VS Code's OS locale.
  */
 export function t(message: string, ...args: Array<string | number>): string {

@@ -77,7 +77,7 @@ const CANCEL_GRACE_MS = 1500;
 const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
 const MAX_OUTPUT_BYTES = 32 * 1024 * 1024;
 const MAX_CACHE_ENTRIES = 32;
-const PIPE_DELIMITER = '___DRAWGRAPH_PLANTUML_END___';
+const PIPE_DELIMITER = '___DRAWNEXT_PLANTUML_END___';
 
 interface PipeRequest {
   source: string;
@@ -291,7 +291,7 @@ class LocalPipeWorker {
       this.fsm.send('RESET_TO_COLD', err.code ?? 'process error');
       const formatted =
         err.code === 'ENOENT'
-          ? new Error(`Java executable "${this.java}" not found. Install Java or set "drawGraph.plantuml.java".`)
+          ? new Error(`Java executable "${this.java}" not found. Install Java or set "drawNext.plantuml.java".`)
           : err;
       const active = this.inflight;
       this.inflight = undefined;
@@ -505,7 +505,7 @@ export class PlantUmlRenderer {
     const useLocal = options.mode === 'local' || (options.mode === 'auto' && jar !== '');
     if (useLocal) {
       if (!jar) {
-        throw new Error('Local PlantUML rendering needs the "drawGraph.plantuml.jar" setting (path to plantuml.jar).');
+        throw new Error('Local PlantUML rendering needs the "drawNext.plantuml.jar" setting (path to plantuml.jar).');
       }
       return runOneShotLocal(source, options, 'png', page);
     }
@@ -595,7 +595,7 @@ export class PlantUmlRenderer {
       const tooLong = encoded.length > 4000 && [400, 413, 414].includes(response.status);
       throw new ServerError(
         `PlantUML server ${base} responded ${response.status} ${response.statusText}` +
-          (tooLong ? ' — the diagram is probably too large to encode in a URL. Use a local plantuml.jar ("drawGraph.plantuml.jar") instead.' : ''),
+          (tooLong ? ' — the diagram is probably too large to encode in a URL. Use a local plantuml.jar ("drawNext.plantuml.jar") instead.' : ''),
       );
     } catch (err) {
       if (err instanceof ServerError || err instanceof CancelledError) {
@@ -617,7 +617,7 @@ export class PlantUmlRenderer {
   private async renderLocal(source: string, options: PlantUmlOptions, workerKey: string, page: number): Promise<string> {
     const jar = options.jar.trim();
     if (!jar) {
-      throw new Error('Local PlantUML rendering needs the "drawGraph.plantuml.jar" setting (path to plantuml.jar).');
+      throw new Error('Local PlantUML rendering needs the "drawNext.plantuml.jar" setting (path to plantuml.jar).');
     }
     if (page > 0) {
       const out = (await runOneShotLocal(source, options, 'svg', page)).toString('utf8');
@@ -694,7 +694,7 @@ function runOneShotLocal(source: string, options: PlantUmlOptions, format: 'svg'
     child.on('error', (err: NodeJS.ErrnoException) => {
       clearTimeout(timer);
       if (err.code === 'ENOENT') {
-        reject(new Error(`Java executable "${options.java}" not found. Install Java or set "drawGraph.plantuml.java".`));
+        reject(new Error(`Java executable "${options.java}" not found. Install Java or set "drawNext.plantuml.java".`));
       } else {
         reject(err);
       }

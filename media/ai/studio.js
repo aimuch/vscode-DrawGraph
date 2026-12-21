@@ -2,7 +2,7 @@
 // Interactive AI Diagram Studio webview controller:
 // - 5 modes: Generate, Modify, Optimize, Fix Syntax, Explain & Architecture Review
 // - Live streaming code & Markdown view + rendered SVG preview (Mermaid / Draw.io / DOT / WaveDrom / PlantUML)
-// - Safe DOM construction (no unsafe innerHTML) + integrated slide-in DrawGraph Settings Drawer
+// - Safe DOM construction (no unsafe innerHTML) + integrated slide-in DrawNext Settings Drawer
 (function () {
   // @ts-ignore injected by VS Code webview runtime
   const vscode = acquireVsCodeApi();
@@ -74,9 +74,9 @@
   const runBtn = /** @type {HTMLButtonElement} */ ($('runBtn'));
 
   // @ts-ignore injected by media/shared/settingsDrawer.js
-  const settingsDrawer = window.createDrawGraphSettingsDrawer
+  const settingsDrawer = window.createDrawNextSettingsDrawer
     ? // @ts-ignore
-      window.createDrawGraphSettingsDrawer({
+      window.createDrawNextSettingsDrawer({
         postMessage: (/** @type {any} */ m) => vscode.postMessage(m),
       })
     : null;

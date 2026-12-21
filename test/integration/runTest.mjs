@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '../..');
-const sandbox = mkdtempSync(join(tmpdir(), 'drawgraph-it-'));
+const sandbox = mkdtempSync(join(tmpdir(), 'drawnext-it-'));
 const workspace = join(sandbox, 'workspace');
 cpSync(join(root, 'examples'), workspace, { recursive: true });
 
@@ -31,7 +31,7 @@ try {
       `--user-data-dir=${join(sandbox, 'user-data')}`,
       `--extensions-dir=${join(sandbox, 'extensions')}`,
     ],
-    extensionTestsEnv: { DRAWGRAPH_IT_WORKSPACE: workspace },
+    extensionTestsEnv: { DRAWNEXT_IT_WORKSPACE: workspace },
   });
 } catch (err) {
   console.error('Integration tests failed:', err);

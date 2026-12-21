@@ -105,16 +105,16 @@
    */
   function mountInteractiveStage(container, contentNodes) {
     const viewport = document.createElement('div');
-    viewport.className = 'drawgraph-md-viewport';
+    viewport.className = 'drawnext-md-viewport';
     const inner = document.createElement('div');
-    inner.className = 'drawgraph-md-inner';
+    inner.className = 'drawnext-md-inner';
     for (const n of contentNodes) {
       inner.appendChild(n);
     }
     viewport.appendChild(inner);
 
     const controls = document.createElement('div');
-    controls.className = 'drawgraph-md-controls';
+    controls.className = 'drawnext-md-controls';
     const btnOut = document.createElement('button');
     btnOut.type = 'button';
     btnOut.textContent = '−';
@@ -202,13 +202,13 @@
     viewport.addEventListener('pointerup', stopDrag);
     viewport.addEventListener('pointercancel', stopDrag);
 
-    container.classList.add('drawgraph-md-interactive');
+    container.classList.add('drawnext-md-interactive');
     container.replaceChildren(viewport, controls);
   }
 
   function enhancePlantUmlBlocks() {
     const blocks = /** @type {NodeListOf<HTMLElement>} */ (
-      document.querySelectorAll('div.drawgraph-plantuml:not([data-zoom-bound])')
+      document.querySelectorAll('div.drawnext-plantuml:not([data-zoom-bound])')
     );
     for (const block of blocks) {
       if (!block.querySelector('img')) {
@@ -224,8 +224,8 @@
     enhancePlantUmlBlocks();
 
     const selector = forceThemeRefresh
-      ? 'div.drawgraph-mermaid[data-rendered]'
-      : 'div.drawgraph-mermaid:not([data-rendered])';
+      ? 'div.drawnext-mermaid[data-rendered]'
+      : 'div.drawnext-mermaid:not([data-rendered])';
     const blocks = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(selector));
     if (blocks.length === 0) {
       return;
@@ -237,7 +237,7 @@
     } catch (err) {
       for (const block of blocks) {
         const pre = document.createElement('pre');
-        pre.className = 'drawgraph-mermaid-error';
+        pre.className = 'drawnext-mermaid-error';
         pre.textContent = `Mermaid: ${(err && /** @type {any} */ (err).message) || err}`;
         block.replaceChildren(pre);
       }
@@ -275,7 +275,7 @@
         initializedKey = renderKey;
       }
 
-      const id = `drawgraph-md-mermaid-${++counter}`;
+      const id = `drawnext-md-mermaid-${++counter}`;
       try {
         const { svg } = await mermaid.render(id, source);
         const node = parseCleanSvg(svg);
@@ -286,7 +286,7 @@
         }
       } catch (err) {
         const pre = document.createElement('pre');
-        pre.className = 'drawgraph-mermaid-error';
+        pre.className = 'drawnext-mermaid-error';
         pre.textContent = `Mermaid: ${(err && /** @type {any} */ (err).message) || err}`;
         block.replaceChildren(pre);
       } finally {

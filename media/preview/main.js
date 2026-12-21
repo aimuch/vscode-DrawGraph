@@ -57,9 +57,9 @@
   const minimapViewport = $('minimapViewport');
 
   // @ts-ignore injected by media/shared/settingsDrawer.js
-  const settingsDrawer = window.createDrawGraphSettingsDrawer
+  const settingsDrawer = window.createDrawNextSettingsDrawer
     ? // @ts-ignore
-      window.createDrawGraphSettingsDrawer({
+      window.createDrawNextSettingsDrawer({
         postMessage: (m) => vscode.postMessage(m),
         onVisibilityChange: (isOpen) => settingsToggle.setAttribute('aria-pressed', isOpen ? 'true' : 'false'),
       })
@@ -189,8 +189,8 @@
     clone.removeAttribute('style');
     clone.removeAttribute('id');
     clone.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
-    clone.querySelectorAll('.drawgraph-search-match, .drawgraph-search-active').forEach((el) => {
-      el.classList.remove('drawgraph-search-match', 'drawgraph-search-active');
+    clone.querySelectorAll('.drawnext-search-match, .drawnext-search-active').forEach((el) => {
+      el.classList.remove('drawnext-search-match', 'drawnext-search-active');
     });
     if (!clone.getAttribute('viewBox')) {
       clone.setAttribute('viewBox', `0 0 ${natural.width} ${natural.height}`);
@@ -415,8 +415,8 @@
 
   function clearSearchHighlights() {
     if (currentSvg) {
-      currentSvg.querySelectorAll('.drawgraph-search-match, .drawgraph-search-active').forEach((el) => {
-        el.classList.remove('drawgraph-search-match', 'drawgraph-search-active');
+      currentSvg.querySelectorAll('.drawnext-search-match, .drawnext-search-active').forEach((el) => {
+        el.classList.remove('drawnext-search-match', 'drawnext-search-active');
       });
     }
     searchMatches = [];
@@ -456,7 +456,7 @@
     for (const el of candidates) {
       const txt = (el.textContent || '').trim().toLowerCase();
       if (txt && txt.includes(q)) {
-        el.classList.add('drawgraph-search-match');
+        el.classList.add('drawnext-search-match');
         searchMatches.push(el);
       }
     }
@@ -465,7 +465,7 @@
       return;
     }
     activeMatchIdx = 0;
-    searchMatches[0].classList.add('drawgraph-search-active');
+    searchMatches[0].classList.add('drawnext-search-active');
     findCount.textContent = `1/${searchMatches.length}`;
     if (centerActive) {
       centerViewportOnElement(searchMatches[0]);
@@ -479,11 +479,11 @@
       return;
     }
     if (activeMatchIdx >= 0 && searchMatches[activeMatchIdx]) {
-      searchMatches[activeMatchIdx].classList.remove('drawgraph-search-active');
+      searchMatches[activeMatchIdx].classList.remove('drawnext-search-active');
     }
     activeMatchIdx = (activeMatchIdx + delta + searchMatches.length) % searchMatches.length;
     const active = searchMatches[activeMatchIdx];
-    active.classList.add('drawgraph-search-active');
+    active.classList.add('drawnext-search-active');
     findCount.textContent = `${activeMatchIdx + 1}/${searchMatches.length}`;
     centerViewportOnElement(active);
   }
@@ -510,10 +510,10 @@
     if (!currentSvg) {
       return false;
     }
-    const had = currentSvg.classList.contains('drawgraph-has-spotlight');
-    currentSvg.classList.remove('drawgraph-has-spotlight');
-    currentSvg.querySelectorAll('.drawgraph-spotlight-target').forEach((el) => {
-      el.classList.remove('drawgraph-spotlight-target');
+    const had = currentSvg.classList.contains('drawnext-has-spotlight');
+    currentSvg.classList.remove('drawnext-has-spotlight');
+    currentSvg.querySelectorAll('.drawnext-spotlight-target').forEach((el) => {
+      el.classList.remove('drawnext-spotlight-target');
     });
     return had;
   }
@@ -602,14 +602,14 @@
       const idAttr = (el.getAttribute('id') || '').toLowerCase();
       const hit = needles.some((nd) => txt === nd || txt.includes(nd) || idAttr.includes(nd));
       if (hit) {
-        el.classList.add('drawgraph-spotlight-target');
+        el.classList.add('drawnext-spotlight-target');
         if (!firstMatched) {
           firstMatched = el;
         }
       }
     }
     if (firstMatched) {
-      currentSvg.classList.add('drawgraph-has-spotlight');
+      currentSvg.classList.add('drawnext-has-spotlight');
       if (center) {
         centerViewportOnElement(firstMatched);
       }
@@ -711,7 +711,7 @@
       });
       mermaidTheme = renderKey;
     }
-    const id = `drawgraph-mermaid-${++renderCount}`;
+    const id = `drawnext-mermaid-${++renderCount}`;
     try {
       const { svg } = await mermaid.render(id, source);
       if (mermaidPhase === 'rendering_dirty') {
@@ -757,13 +757,13 @@
     }
     const clone = /** @type {SVGSVGElement} */ (currentSvg.cloneNode(true));
     clone.removeAttribute('style');
-    clone.querySelectorAll('.drawgraph-search-match, .drawgraph-search-active, .drawgraph-spotlight-target, .drawgraph-code-sync').forEach((el) => {
-      el.classList.remove('drawgraph-search-match', 'drawgraph-search-active', 'drawgraph-spotlight-target', 'drawgraph-code-sync');
+    clone.querySelectorAll('.drawnext-search-match, .drawnext-search-active, .drawnext-spotlight-target, .drawnext-code-sync').forEach((el) => {
+      el.classList.remove('drawnext-search-match', 'drawnext-search-active', 'drawnext-spotlight-target', 'drawnext-code-sync');
       if (el.className && typeof el.getAttribute('class') === 'string' && !el.getAttribute('class')?.trim()) {
         el.removeAttribute('class');
       }
     });
-    clone.classList.remove('drawgraph-has-spotlight');
+    clone.classList.remove('drawnext-has-spotlight');
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     clone.setAttribute('width', String(natural.width));
     clone.setAttribute('height', String(natural.height));
@@ -879,7 +879,7 @@
         });
         mermaidTheme = renderKey;
       }
-      const id = `drawgraph-offscreen-${++renderCount}`;
+      const id = `drawnext-offscreen-${++renderCount}`;
       const { svg } = await mermaid.render(id, source);
       document.getElementById(`d${id}`)?.remove();
       const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
@@ -1166,11 +1166,11 @@
         'g.node, g.cluster, g.edgePath, g.actor, g.classGroup, g.statediagram-state, g.er.entityBox, g.elem, g[id^="elem_"], g[id^="flowchart-"], g[class*="node"]',
       );
       if (spotCandidate && currentSvg.contains(spotCandidate)) {
-        const already = spotCandidate.classList.contains('drawgraph-spotlight-target');
+        const already = spotCandidate.classList.contains('drawnext-spotlight-target');
         clearSpotlight();
         if (!already) {
-          currentSvg.classList.add('drawgraph-has-spotlight');
-          spotCandidate.classList.add('drawgraph-spotlight-target');
+          currentSvg.classList.add('drawnext-has-spotlight');
+          spotCandidate.classList.add('drawnext-spotlight-target');
         }
       } else {
         clearSpotlight();
@@ -1474,7 +1474,7 @@
         if (!currentSvg || !Array.isArray(msg.candidates)) {
           break;
         }
-        currentSvg.querySelectorAll('.drawgraph-code-sync').forEach((el) => el.classList.remove('drawgraph-code-sync'));
+        currentSvg.querySelectorAll('.drawnext-code-sync').forEach((el) => el.classList.remove('drawnext-code-sync'));
         const needles = msg.candidates.map((s) => String(s || '').trim().toLowerCase()).filter((s) => s.length >= 2);
         if (needles.length === 0) {
           break;
@@ -1494,7 +1494,7 @@
             );
           });
           if (matched) {
-            el.classList.add('drawgraph-code-sync');
+            el.classList.add('drawnext-code-sync');
             if (!firstHit) firstHit = el;
           }
         }

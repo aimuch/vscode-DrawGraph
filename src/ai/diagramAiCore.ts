@@ -1,4 +1,4 @@
-// Pure, zero-`vscode`-dependency AI core for DrawGraph:
+// Pure, zero-`vscode`-dependency AI core for DrawNext:
 // - Provider presets (aligned with vscode-git-map: VS Code, DeepSeek, Kimi, Doubao, Qwen,
 //   OpenAI, Ollama, Magpie, CC Switch, OpenAI Compatible)
 // - Prompt-injection safe untrusted block wrapping

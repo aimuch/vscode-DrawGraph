@@ -176,8 +176,8 @@ const SHOW_DRAWIO_GITHUB_CSS = `${DRAWIO_GITHUB_SELECTORS} { display: inline-blo
  * `.drawio.xml`, `.drawio.svg`) and binary editable PNGs (`.drawio.png`).
  */
 export class DrawioEditorProvider implements vscode.CustomTextEditorProvider {
-  static readonly viewType = 'drawGraph.drawio';
-  static readonly pngViewType = 'drawGraph.drawioPng';
+  static readonly viewType = 'drawNext.drawio';
+  static readonly pngViewType = 'drawNext.drawioPng';
 
   private readonly sessions = new Set<EditorSession>();
   private activeSession: EditorSession | undefined;
@@ -218,25 +218,25 @@ export class DrawioEditorProvider implements vscode.CustomTextEditorProvider {
         supportsMultipleEditorsPerDocument: false,
       }),
       vscode.workspace.onDidChangeConfiguration((e) => {
-        if (!e.affectsConfiguration('drawGraph')) {
+        if (!e.affectsConfiguration('drawNext')) {
           return;
         }
         provider.refreshStatusBarText();
         provider.broadcastSettingsState();
         if (
-          e.affectsConfiguration('drawGraph.language') ||
-          e.affectsConfiguration('drawGraph.drawio.theme') ||
-          e.affectsConfiguration('drawGraph.drawio.ui') ||
-          e.affectsConfiguration('drawGraph.drawio.url') ||
-          e.affectsConfiguration('drawGraph.drawio.offlineMode')
+          e.affectsConfiguration('drawNext.language') ||
+          e.affectsConfiguration('drawNext.drawio.theme') ||
+          e.affectsConfiguration('drawNext.drawio.ui') ||
+          e.affectsConfiguration('drawNext.drawio.url') ||
+          e.affectsConfiguration('drawNext.drawio.offlineMode')
         ) {
           void provider.reloadAllFrames();
         } else if (
-          e.affectsConfiguration('drawGraph.drawio.config') ||
-          e.affectsConfiguration('drawGraph.drawio.vscodeShortcuts') ||
-          e.affectsConfiguration('drawGraph.drawio.customLibraries') ||
-          e.affectsConfiguration('drawGraph.drawio.autoLoadWorkspaceLibrary') ||
-          e.affectsConfiguration('drawGraph.drawio.hideGithubIcon')
+          e.affectsConfiguration('drawNext.drawio.config') ||
+          e.affectsConfiguration('drawNext.drawio.vscodeShortcuts') ||
+          e.affectsConfiguration('drawNext.drawio.customLibraries') ||
+          e.affectsConfiguration('drawNext.drawio.autoLoadWorkspaceLibrary') ||
+          e.affectsConfiguration('drawNext.drawio.hideGithubIcon')
         ) {
           void provider.broadcastSetup();
         }
@@ -270,7 +270,7 @@ export class DrawioEditorProvider implements vscode.CustomTextEditorProvider {
     private readonly offlinePack?: OfflinePackManager,
   ) {
     this.codeLinksStatusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
-    this.codeLinksStatusBar.command = 'drawGraph.drawio.navigateCodeLinks';
+    this.codeLinksStatusBar.command = 'drawNext.drawio.navigateCodeLinks';
     this.refreshStatusBarText();
   }
 
@@ -304,7 +304,7 @@ export class DrawioEditorProvider implements vscode.CustomTextEditorProvider {
     const nextUrl = await this.resolveEffectiveUrl();
     const loadingText = t('Loading draw.io…');
     const failText = t(
-      'draw.io did not load from {0}. Check your network connection or the "drawGraph.drawio.url" setting.',
+      'draw.io did not load from {0}. Check your network connection or the "drawNext.drawio.url" setting.',
       nextUrl.origin,
     );
     const retryText = t('Retry');
@@ -1419,7 +1419,7 @@ export class DrawioEditorProvider implements vscode.CustomTextEditorProvider {
 
     const loadingText = escapeHtml(t('Loading draw.io…'));
     const failText = escapeHtml(
-      t('draw.io did not load from {0}. Check your network connection or the "drawGraph.drawio.url" setting.', drawioUrl.origin),
+      t('draw.io did not load from {0}. Check your network connection or the "drawNext.drawio.url" setting.', drawioUrl.origin),
     );
     const retryText = escapeHtml(t('Retry'));
 

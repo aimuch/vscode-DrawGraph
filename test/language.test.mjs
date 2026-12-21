@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as esbuild from 'esbuild';
 
-const outdir = mkdtempSync(join(tmpdir(), 'drawgraph-lang-test-'));
+const outdir = mkdtempSync(join(tmpdir(), 'drawnext-lang-test-'));
 after(() => rmSync(outdir, { recursive: true, force: true }));
 
 await esbuild.build({

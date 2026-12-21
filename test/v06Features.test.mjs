@@ -6,7 +6,7 @@ import test from 'node:test';
 import { deflateRawSync } from 'node:zlib';
 import * as esbuild from 'esbuild';
 
-const outdir = mkdtempSync(join(tmpdir(), 'drawgraph-v06-test-'));
+const outdir = mkdtempSync(join(tmpdir(), 'drawnext-v06-test-'));
 
 await esbuild.build({
   entryPoints: {
@@ -36,7 +36,7 @@ const { parseD2Graph, renderD2ToSvgOffline, validateD2SyntaxStatic } = await imp
 const { extractWalkthroughSteps } = await import(join(outdir, 'walkthroughCore.mjs'));
 const { computePrImpactGraph, renderPrImpactDiagram } = await import(join(outdir, 'prImpactCore.mjs'));
 const { computeArchitectureDrift } = await import(join(outdir, 'architectureDriftCore.mjs'));
-const { buildDrawGraphCiWorkflowYaml, buildDrawGraphCiScript } = await import(join(outdir, 'ciWorkflowGenerator.mjs'));
+const { buildDrawNextCiWorkflowYaml, buildDrawNextCiScript } = await import(join(outdir, 'ciWorkflowGenerator.mjs'));
 const { buildInteractiveHtmlBundle } = await import(join(outdir, 'htmlExporter.mjs'));
 const { findMarkdownDiagramFences, parseD2Outline } = await import(join(outdir, 'symbols.mjs'));
 const { buildAiDiagramPrompt, extractAndNormalizeAiDiagram, spliceDrawioPageXml } = await import(
@@ -174,10 +174,10 @@ test('Architecture Drift detector reports undocumented code modules and stale di
 });
 
 test('CI workflow scaffolder emits valid GitHub Actions YAML and zero-dependency validator script', () => {
-  const yaml = buildDrawGraphCiWorkflowYaml();
-  const script = buildDrawGraphCiScript();
-  assert.match(yaml, /name: DrawGraph Diagram Check/);
-  assert.match(yaml, /node \.github\/scripts\/drawgraph-ci-check\.mjs/);
+  const yaml = buildDrawNextCiWorkflowYaml();
+  const script = buildDrawNextCiScript();
+  assert.match(yaml, /name: DrawNext Diagram Check/);
+  assert.match(yaml, /node \.github\/scripts\/drawnext-ci-check\.mjs/);
   assert.match(script, /validateD2|unbalanced|mxGraphModel/i);
 });
 

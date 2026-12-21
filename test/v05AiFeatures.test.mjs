@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import * as esbuild from 'esbuild';
 
-const outdir = mkdtempSync(join(tmpdir(), 'drawgraph-v05-test-'));
+const outdir = mkdtempSync(join(tmpdir(), 'drawnext-v05-test-'));
 
 await esbuild.build({
   entryPoints: {
@@ -208,10 +208,10 @@ test('v0.5 package manifest, untrusted workspace restrictions, and EN/ZH localiz
   const nlsZh = JSON.parse(readFileSync('package.nls.zh-cn.json', 'utf8'));
 
   assert.match(pkg.version, /^0\.[5-9]\.\d+/);
-  assert.ok(pkg.capabilities.untrustedWorkspaces.restrictedConfigurations.includes('drawGraph.ai.baseUrl'));
-  assert.equal(pkg.contributes.configuration.properties['drawGraph.ai.provider'].scope, 'machine');
-  assert.equal(pkg.contributes.configuration.properties['drawGraph.ai.baseUrl'].scope, 'machine');
-  assert.equal(pkg.contributes.configuration.properties['drawGraph.ai.model'].scope, 'machine');
+  assert.ok(pkg.capabilities.untrustedWorkspaces.restrictedConfigurations.includes('drawNext.ai.baseUrl'));
+  assert.equal(pkg.contributes.configuration.properties['drawNext.ai.provider'].scope, 'machine');
+  assert.equal(pkg.contributes.configuration.properties['drawNext.ai.baseUrl'].scope, 'machine');
+  assert.equal(pkg.contributes.configuration.properties['drawNext.ai.model'].scope, 'machine');
 
   assert.deepEqual(Object.keys(nlsEn).sort(), Object.keys(nlsZh).sort(), 'package.nls.json and package.nls.zh-cn.json keys match 100%');
   assert.deepEqual(

@@ -1,5 +1,5 @@
 // Unit tests for the PlantUML encoder / block splitter / local pipe worker (run with `npm test`).
-// Set DRAWGRAPH_ONLINE=1 to also render through the public PlantUML server.
+// Set DRAWNEXT_ONLINE=1 to also render through the public PlantUML server.
 import assert from 'node:assert/strict';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,7 +8,7 @@ import { after, test } from 'node:test';
 import { inflateRawSync } from 'node:zlib';
 import * as esbuild from 'esbuild';
 
-const outdir = mkdtempSync(join(tmpdir(), 'drawgraph-test-'));
+const outdir = mkdtempSync(join(tmpdir(), 'drawnext-test-'));
 after(() => rmSync(outdir, { recursive: true, force: true }));
 
 await esbuild.build({
@@ -165,7 +165,7 @@ process.stdin.on('data', (chunk) => {
   }
 });
 
-test('server rendering returns SVG', { skip: !process.env.DRAWGRAPH_ONLINE }, async () => {
+test('server rendering returns SVG', { skip: !process.env.DRAWNEXT_ONLINE }, async () => {
   const r = new PlantUmlRenderer();
   const opts = { mode: 'server', server: 'https://www.plantuml.com/plantuml', jar: '', java: 'java', dot: '' };
   const svg = await r.render('@startuml\nBob -> Alice : hello 你好\n@enduml', opts);

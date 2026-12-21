@@ -80,7 +80,7 @@ function resolveMarkdownBaseDir(env: unknown): string | undefined {
 function renderPlantUmlFence(md: MarkdownIt, rawContent: string, lineAttr: string, baseDir?: string): string {
   const blocks = splitDiagrams(rawContent);
   if (blocks.length === 0) {
-    return `<div class="drawgraph-plantuml code-line"${lineAttr}></div>\n`;
+    return `<div class="drawnext-plantuml code-line"${lineAttr}></div>\n`;
   }
   const cfg = config();
   const mode = cfg.get<'auto' | 'local' | 'server'>('plantuml.render', 'auto');
@@ -130,7 +130,7 @@ function renderPlantUmlFence(md: MarkdownIt, rawContent: string, lineAttr: strin
               pendingAsyncKeys.delete(key);
             });
         }
-        parts.push(`<span class="drawgraph-plantuml-loading">${md.utils.escapeHtml(t('Rendering…'))}</span>`);
+        parts.push(`<span class="drawnext-plantuml-loading">${md.utils.escapeHtml(t('Rendering…'))}</span>`);
       }
       continue;
     }
@@ -164,14 +164,14 @@ function renderPlantUmlFence(md: MarkdownIt, rawContent: string, lineAttr: strin
               pendingAsyncKeys.delete(key);
             });
         }
-        parts.push(`<span class="drawgraph-plantuml-loading">${md.utils.escapeHtml(t('Rendering…'))}</span>`);
+        parts.push(`<span class="drawnext-plantuml-loading">${md.utils.escapeHtml(t('Rendering…'))}</span>`);
       }
     } else {
       const url = `${server}/svg/${encoded}`;
       parts.push(`<img src="${md.utils.escapeHtml(url)}" alt="PlantUML diagram">`);
     }
   }
-  return `<div class="drawgraph-plantuml code-line"${lineAttr}>${parts.join('\n')}</div>\n`;
+  return `<div class="drawnext-plantuml code-line"${lineAttr}>${parts.join('\n')}</div>\n`;
 }
 
 /**
@@ -188,7 +188,7 @@ export function mermaidMarkdownPlugin(md: MarkdownIt): MarkdownIt {
     if (lang === 'mermaid' && cfg.get<boolean>('markdown.mermaid', true)) {
       const theme = md.utils.escapeHtml(cfg.get<string>('mermaid.theme', 'auto'));
       const look = cfg.get<string>('mermaid.look', 'classic') === 'handDrawn' ? 'handDrawn' : 'classic';
-      return `<div class="drawgraph-mermaid code-line"${line} data-mermaid-theme="${theme}" data-mermaid-look="${look}">${md.utils.escapeHtml(token.content)}</div>\n`;
+      return `<div class="drawnext-mermaid code-line"${line} data-mermaid-theme="${theme}" data-mermaid-look="${look}">${md.utils.escapeHtml(token.content)}</div>\n`;
     }
     if ((lang === 'plantuml' || lang === 'puml') && cfg.get<boolean>('markdown.plantuml', true)) {
       return renderPlantUmlFence(md, token.content, line, resolveMarkdownBaseDir(env));
@@ -196,25 +196,25 @@ export function mermaidMarkdownPlugin(md: MarkdownIt): MarkdownIt {
     if ((lang === 'dot' || lang === 'graphviz') && cfg.get<boolean>('markdown.dot', true)) {
       try {
         const dataUri = getOrComputeStaticDataUri(`dot\0${token.content}`, () => renderDotToSvgOffline(token.content));
-        return `<div class="drawgraph-plantuml drawgraph-dot code-line"${line}><img src="${dataUri}" alt="Graphviz DOT diagram"></div>\n`;
+        return `<div class="drawnext-plantuml drawnext-dot code-line"${line}><img src="${dataUri}" alt="Graphviz DOT diagram"></div>\n`;
       } catch (err) {
-        return `<div class="drawgraph-plantuml code-line"${line}><pre class="drawgraph-error">${md.utils.escapeHtml((err as Error).message)}</pre></div>\n`;
+        return `<div class="drawnext-plantuml code-line"${line}><pre class="drawnext-error">${md.utils.escapeHtml((err as Error).message)}</pre></div>\n`;
       }
     }
     if ((lang === 'wavedrom' || lang === 'bitfield') && cfg.get<boolean>('markdown.wavedrom', true)) {
       try {
         const dataUri = getOrComputeStaticDataUri(`wavedrom\0${token.content}`, () => renderWaveDromToSvg(token.content));
-        return `<div class="drawgraph-plantuml drawgraph-wavedrom code-line"${line}><img src="${dataUri}" alt="WaveDrom diagram"></div>\n`;
+        return `<div class="drawnext-plantuml drawnext-wavedrom code-line"${line}><img src="${dataUri}" alt="WaveDrom diagram"></div>\n`;
       } catch (err) {
-        return `<div class="drawgraph-plantuml code-line"${line}><pre class="drawgraph-error">${md.utils.escapeHtml((err as Error).message)}</pre></div>\n`;
+        return `<div class="drawnext-plantuml code-line"${line}><pre class="drawnext-error">${md.utils.escapeHtml((err as Error).message)}</pre></div>\n`;
       }
     }
     if (lang === 'd2' && cfg.get<boolean>('markdown.d2', true)) {
       try {
         const dataUri = getOrComputeStaticDataUri(`d2\0${token.content}`, () => renderD2ToSvgOffline(token.content));
-        return `<div class="drawgraph-plantuml drawgraph-d2 code-line"${line}><img src="${dataUri}" alt="D2 diagram"></div>\n`;
+        return `<div class="drawnext-plantuml drawnext-d2 code-line"${line}><img src="${dataUri}" alt="D2 diagram"></div>\n`;
       } catch (err) {
-        return `<div class="drawgraph-plantuml code-line"${line}><pre class="drawgraph-error">${md.utils.escapeHtml((err as Error).message)}</pre></div>\n`;
+        return `<div class="drawnext-plantuml code-line"${line}><pre class="drawnext-error">${md.utils.escapeHtml((err as Error).message)}</pre></div>\n`;
       }
     }
     return fallback(tokens, idx, options, env, self);

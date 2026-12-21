@@ -210,29 +210,29 @@ export async function applySettingUpdate(key: string, rawValue: unknown): Promis
 export async function handleSettingsDrawerAction(action: unknown): Promise<void> {
   switch (action) {
     case 'downloadOfflinePack':
-      await vscode.commands.executeCommand('drawGraph.drawio.downloadOfflinePack');
+      await vscode.commands.executeCommand('drawNext.drawio.downloadOfflinePack');
       break;
     case 'importOfflinePack':
-      await vscode.commands.executeCommand('drawGraph.drawio.importOfflinePack');
+      await vscode.commands.executeCommand('drawNext.drawio.importOfflinePack');
       break;
     case 'removeOfflinePack':
-      await vscode.commands.executeCommand('drawGraph.drawio.removeOfflinePack');
+      await vscode.commands.executeCommand('drawNext.drawio.removeOfflinePack');
       break;
     case 'setAiApiKey':
-      await vscode.commands.executeCommand('drawGraph.ai.setApiKey');
+      await vscode.commands.executeCommand('drawNext.ai.setApiKey');
       break;
     case 'clearAiApiKey':
-      await vscode.commands.executeCommand('drawGraph.ai.clearApiKey');
+      await vscode.commands.executeCommand('drawNext.ai.clearApiKey');
       break;
     case 'discoverAiModels':
-      await vscode.commands.executeCommand('drawGraph.ai.discoverModels');
+      await vscode.commands.executeCommand('drawNext.ai.discoverModels');
       break;
     case 'openAiStudio':
-      await vscode.commands.executeCommand('drawGraph.ai.openStudio');
+      await vscode.commands.executeCommand('drawNext.ai.openStudio');
       break;
   }
 }
 
 export async function openExtensionSettingsInVscode(): Promise<void> {
-  await vscode.commands.executeCommand('workbench.action.openSettings', '@ext:drawgraph.drawgraph');
+  await vscode.commands.executeCommand('workbench.action.openSettings', '@ext:drawnext.drawnext');
 }

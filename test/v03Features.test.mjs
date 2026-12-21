@@ -6,7 +6,7 @@ import { after, test } from 'node:test';
 import { deflateRawSync, deflateSync } from 'node:zlib';
 import * as esbuild from 'esbuild';
 
-const outdir = mkdtempSync(join(tmpdir(), 'drawgraph-v03-test-'));
+const outdir = mkdtempSync(join(tmpdir(), 'drawnext-v03-test-'));
 after(() => rmSync(outdir, { recursive: true, force: true }));
 
 await esbuild.build({
@@ -185,8 +185,8 @@ test('F6: Mermaid classDiagram, erDiagram, mindmap -> Draw.io XML and PlantUML <
   assert.match(erXml, /ERzeroToMany/);
   assert.match(erXml, /CUSTOMER/);
 
-  const mmXml = convertMermaidToDrawioXml('mindmap\n  root((DrawGraph))\n    Draw.io\n    Mermaid\n    PlantUML');
-  assert.match(mmXml, /DrawGraph/);
+  const mmXml = convertMermaidToDrawioXml('mindmap\n  root((DrawNext))\n    Draw.io\n    Mermaid\n    PlantUML');
+  assert.match(mmXml, /DrawNext/);
   assert.match(mmXml, /PlantUML/);
 
   const pumlSeq = '@startuml\nactor Alice\nparticipant Bob\nAlice -> Bob : ping\nBob --> Alice : pong\n@enduml';

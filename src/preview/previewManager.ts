@@ -777,10 +777,10 @@ class DiagramPreview {
         await openExtensionSettingsInVscode();
         break;
       case 'openAiStudio':
-        await vscode.commands.executeCommand('drawGraph.ai.openStudio', { targetUri: this.uri });
+        await vscode.commands.executeCommand('drawNext.ai.openStudio', { targetUri: this.uri });
         break;
       case 'aiFixSyntax':
-        await vscode.commands.executeCommand('drawGraph.ai.fixSyntax', this.uri, msg.errorHint);
+        await vscode.commands.executeCommand('drawNext.ai.fixSyntax', this.uri, msg.errorHint);
         break;
     }
   }
@@ -977,7 +977,7 @@ const OFFSCREEN_WORKER_TRANSITIONS: TransitionTable<OffscreenWorkerPhase, Offscr
 const OFFSCREEN_WORKER_SETTLED: readonly OffscreenWorkerPhase[] = ['cold', 'warm_idle', 'disposed'];
 
 export class PreviewManager implements vscode.WebviewPanelSerializer {
-  static readonly viewType = 'drawGraph.preview';
+  static readonly viewType = 'drawNext.preview';
   private readonly previews = new Map<string, DiagramPreview>();
   private readonly sharedExporter: PlantUmlRenderer;
   private readonly workerLifecycle: StateMachine<OffscreenWorkerPhase, OffscreenWorkerEvent>;
@@ -1028,7 +1028,7 @@ export class PreviewManager implements vscode.WebviewPanelSerializer {
         }
       }),
       vscode.workspace.onDidChangeConfiguration((e) => {
-        if (e.affectsConfiguration('drawGraph')) {
+        if (e.affectsConfiguration('drawNext')) {
           this.previews.forEach((p) => {
             p.pushConfig();
             void p.update(true, true);
@@ -1264,7 +1264,7 @@ export class PreviewManager implements vscode.WebviewPanelSerializer {
       this.workerLifecycle.send('SPAWN_WORKER');
       const media = vscode.Uri.joinPath(this.context.extensionUri, 'media');
       const panel = vscode.window.createWebviewPanel(
-        'drawGraph.mermaidWorker',
+        'drawNext.mermaidWorker',
         t('Rendering Mermaid…'),
         { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
         { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] },

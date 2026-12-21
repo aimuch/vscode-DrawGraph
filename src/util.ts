@@ -8,7 +8,7 @@ export function getNonce(): string {
 }
 
 export function config(): vscode.WorkspaceConfiguration {
-  return vscode.workspace.getConfiguration('drawGraph');
+  return vscode.workspace.getConfiguration('drawNext');
 }
 
 export function isDarkTheme(): boolean {
@@ -49,7 +49,7 @@ export async function saveBytes(defaultUri: vscode.Uri, data: Uint8Array, filter
   }
 }
 
-/** Resolves the target URI for `drawGraph.exportOnSave` alongside or in `exportOnSaveOutDir`. */
+/** Resolves the target URI for `drawNext.exportOnSave` alongside or in `exportOnSaveOutDir`. */
 export function resolveAutoExportUri(sourceUri: vscode.Uri, ext: '.svg' | '.png' | '.pdf'): vscode.Uri {
   const outDir = config().get<string>('exportOnSaveOutDir', '').trim();
   const replaced = withExtension(sourceUri, ext);

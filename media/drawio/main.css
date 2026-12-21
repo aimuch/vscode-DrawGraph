@@ -52,7 +52,7 @@ body {
   border-radius: 50%;
   border: 2.5px solid var(--dg-border, rgba(128, 128, 128, 0.25));
   border-top-color: var(--vscode-progressBar-background, #007acc);
-  animation: drawgraph-spin 0.75s linear infinite;
+  animation: drawnext-spin 0.75s linear infinite;
 }
 
 #status.error::before {
@@ -67,7 +67,7 @@ body {
   background-repeat: no-repeat;
 }
 
-@keyframes drawgraph-spin {
+@keyframes drawnext-spin {
   to {
     transform: rotate(360deg);
   }

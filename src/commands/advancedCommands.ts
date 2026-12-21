@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { promisify } from 'node:util';
 import * as vscode from 'vscode';
 import type { AiDiagramStudioManager } from '../ai/aiDiagramStudio';
-import { buildDrawGraphCiScript, buildDrawGraphCiWorkflowYaml } from '../ci/ciWorkflowGenerator';
+import { buildDrawNextCiScript, buildDrawNextCiWorkflowYaml } from '../ci/ciWorkflowGenerator';
 import { navigateToCodeTarget } from '../codeLinks';
 import { convertMermaidToPlantUml, convertPlantUmlToMermaid } from '../converters/diagramConverters';
 import { convertDrawioToMermaid, convertDrawioToPlantUml } from '../converters/drawioToText';
@@ -139,7 +139,7 @@ export function registerAdvancedCommands({
   const asUri = (arg: unknown) => (arg instanceof vscode.Uri ? arg : undefined);
 
   // Internal helper invoked by DocumentLinkProvider command URIs
-  register('drawGraph.openCodeTarget', async (targetArg?: unknown, fromUriStr?: unknown) => {
+  register('drawNext.openCodeTarget', async (targetArg?: unknown, fromUriStr?: unknown) => {
     if (typeof targetArg !== 'string' || !targetArg) {
       return false;
     }
@@ -148,8 +148,8 @@ export function registerAdvancedCommands({
   });
 
   // Diagram Explorer Sidebar actions
-  register('drawGraph.diagramExplorer.refresh', () => explorer.refresh());
-  register('drawGraph.explorer.openEntry', async (uriArg?: unknown, lineArg?: unknown, dtypeArg?: unknown) => {
+  register('drawNext.diagramExplorer.refresh', () => explorer.refresh());
+  register('drawNext.explorer.openEntry', async (uriArg?: unknown, lineArg?: unknown, dtypeArg?: unknown) => {
     const uri = asUri(uriArg);
     if (!uri) {
       return;
@@ -181,7 +181,7 @@ export function registerAdvancedCommands({
   });
 
   // F1: Git Visual Diagram Diff & Branch Diagram Review
-  register('drawGraph.visualDiff', async (arg?: unknown, refArg?: unknown) => {
+  register('drawNext.visualDiff', async (arg?: unknown, refArg?: unknown) => {
     const target = extractResourceUri(arg) ?? activeTabContext().uri;
     if (!target) {
       void vscode.window.showWarningMessage(t('Open or select a diagram file first.'));
@@ -191,16 +191,16 @@ export function registerAdvancedCommands({
     return visualDiff.openGitDiff(target, gitRef);
   });
 
-  register('drawGraph.visualDiffBranch', async (baseRefArg?: unknown) => {
+  register('drawNext.visualDiffBranch', async (baseRefArg?: unknown) => {
     return visualDiff.openBranchReview(typeof baseRefArg === 'string' ? baseRefArg : undefined);
   });
 
-  register('drawGraph.visualDiffFiles', async (leftArg?: unknown, rightArg?: unknown) => {
+  register('drawNext.visualDiffFiles', async (leftArg?: unknown, rightArg?: unknown) => {
     return visualDiff.openFileComparison(asUri(leftArg), asUri(rightArg));
   });
 
   // F3: Universal PDF Export & Standalone Interactive HTML Export
-  register('drawGraph.exportPdf', async (uriArg?: unknown, destArg?: unknown): Promise<vscode.Uri | undefined> => {
+  register('drawNext.exportPdf', async (uriArg?: unknown, destArg?: unknown): Promise<vscode.Uri | undefined> => {
     const tabCtx = activeTabContext();
     const isDrawio =
       tabCtx.viewType === DrawioEditorProvider.viewType || tabCtx.viewType === DrawioEditorProvider.pngViewType;
@@ -256,7 +256,7 @@ export function registerAdvancedCommands({
     return withExtension(targetUri, '.pdf');
   });
 
-  register('drawGraph.exportHtml', async (uriArg?: unknown, destArg?: unknown): Promise<vscode.Uri | undefined> => {
+  register('drawNext.exportHtml', async (uriArg?: unknown, destArg?: unknown): Promise<vscode.Uri | undefined> => {
     const tabCtx = activeTabContext();
     const targetUri = asUri(uriArg) ?? tabCtx.uri;
     if (!targetUri) {
@@ -351,12 +351,12 @@ export function registerAdvancedCommands({
     return outDoc;
   };
 
-  register('drawGraph.convert.drawioToMermaid', (uriArg?: unknown) => convertDrawioHelper(uriArg, 'mermaid'));
-  register('drawGraph.convert.drawioToPlantuml', (uriArg?: unknown) => convertDrawioHelper(uriArg, 'plantuml'));
+  register('drawNext.convert.drawioToMermaid', (uriArg?: unknown) => convertDrawioHelper(uriArg, 'mermaid'));
+  register('drawNext.convert.drawioToPlantuml', (uriArg?: unknown) => convertDrawioHelper(uriArg, 'plantuml'));
 
   // F6.2: Bidirectional PlantUML <-> Mermaid Conversion
   register(
-    'drawGraph.convert.plantumlToMermaid',
+    'drawNext.convert.plantumlToMermaid',
     async (uriArg?: unknown, sourceOverride?: unknown): Promise<vscode.TextDocument | undefined> => {
       let pumlText = typeof sourceOverride === 'string' ? sourceOverride : undefined;
       if (pumlText === undefined) {
@@ -378,7 +378,7 @@ export function registerAdvancedCommands({
   );
 
   register(
-    'drawGraph.convert.mermaidToPlantuml',
+    'drawNext.convert.mermaidToPlantuml',
     async (uriArg?: unknown, sourceOverride?: unknown): Promise<vscode.TextDocument | undefined> => {
       let mmdText = typeof sourceOverride === 'string' ? sourceOverride : undefined;
       if (mmdText === undefined) {
@@ -399,7 +399,7 @@ export function registerAdvancedCommands({
 
   // F5: Markdown Fence Export & Extract to .drawio.svg
   register(
-    'drawGraph.markdown.exportFence',
+    'drawNext.markdown.exportFence',
     async (uriArg?: unknown, fenceIdxArg?: unknown, fmtArg?: unknown, destArg?: unknown): Promise<vscode.Uri | undefined> => {
       const targetUri = asUri(uriArg) ?? vscode.window.activeTextEditor?.document.uri;
       if (!targetUri) {
@@ -440,7 +440,7 @@ export function registerAdvancedCommands({
   );
 
   register(
-    'drawGraph.markdown.extractToDrawioSvg',
+    'drawNext.markdown.extractToDrawioSvg',
     async (uriArg?: unknown, fenceIdxArg?: unknown, destArg?: unknown): Promise<vscode.Uri | undefined> => {
       const targetUri = asUri(uriArg) ?? vscode.window.activeTextEditor?.document.uri;
       if (!targetUri) {
@@ -501,7 +501,7 @@ export function registerAdvancedCommands({
 
   // F4: Code-to-Diagram Generators (Class Diagram + Module Dependency Diagram)
   register(
-    'drawGraph.generateClassDiagram',
+    'drawNext.generateClassDiagram',
     async (uriArg?: unknown, formatArg?: unknown, destArg?: unknown): Promise<vscode.TextDocument | vscode.Uri | undefined> => {
       const targetUri = asUri(uriArg) ?? activeTabContext().uri;
       if (!targetUri) {
@@ -611,7 +611,7 @@ export function registerAdvancedCommands({
   );
 
   register(
-    'drawGraph.generateDependencyDiagram',
+    'drawNext.generateDependencyDiagram',
     async (uriArg?: unknown, formatArg?: unknown, destArg?: unknown): Promise<vscode.TextDocument | vscode.Uri | undefined> => {
       let folderUri = asUri(uriArg) ?? activeTabContext().uri ?? vscode.workspace.workspaceFolders?.[0]?.uri;
       if (!folderUri) {
@@ -695,26 +695,26 @@ export function registerAdvancedCommands({
     settingsPanel.refresh();
   };
 
-  register('drawGraph.drawio.downloadOfflinePack', async (customUrl?: unknown) => {
+  register('drawNext.drawio.downloadOfflinePack', async (customUrl?: unknown) => {
     const ok = await offlinePack.downloadOfficialPack(typeof customUrl === 'string' ? customUrl : undefined);
     syncAfterPackChange();
     return ok;
   });
 
-  register('drawGraph.drawio.importOfflinePack', async (archiveUri?: unknown) => {
+  register('drawNext.drawio.importOfflinePack', async (archiveUri?: unknown) => {
     const ok = await offlinePack.importFromFile(asUri(archiveUri));
     syncAfterPackChange();
     return ok;
   });
 
-  register('drawGraph.drawio.removeOfflinePack', async () => {
+  register('drawNext.drawio.removeOfflinePack', async () => {
     await offlinePack.removePack();
     syncAfterPackChange();
   });
 
   // FP-4: SQL DDL / JSON -> ER or Mindmap Diagram Generator
   register(
-    'drawGraph.generateFromData',
+    'drawNext.generateFromData',
     async (
       uriOrTextArg?: unknown,
       formatArg?: unknown,
@@ -806,7 +806,7 @@ export function registerAdvancedCommands({
 
   // OpenAPI / Protobuf / Prisma Schema -> Diagram Generator
   register(
-    'drawGraph.generateFromSpec',
+    'drawNext.generateFromSpec',
     async (
       uriOrTextArg?: unknown,
       formatArg?: unknown,
@@ -891,7 +891,7 @@ export function registerAdvancedCommands({
 
   // Docker Compose / GitHub Actions Workflow -> Topology Generator
   register(
-    'drawGraph.generateInfraDiagram',
+    'drawNext.generateInfraDiagram',
     async (
       uriOrTextArg?: unknown,
       formatArg?: unknown,
@@ -954,16 +954,16 @@ export function registerAdvancedCommands({
   );
 
   // Broken Code-Link Auditor & Workspace Shape Library Scaffolder
-  register('drawGraph.checkCodeLinks', async (interactiveArg?: unknown) => {
+  register('drawNext.checkCodeLinks', async (interactiveArg?: unknown) => {
     return codeLinkMaintenance.auditWorkspace(interactiveArg !== false);
   });
 
-  register('drawGraph.drawio.createWorkspaceLibrary', async (destArg?: unknown): Promise<vscode.Uri | undefined> => {
+  register('drawNext.drawio.createWorkspaceLibrary', async (destArg?: unknown): Promise<vscode.Uri | undefined> => {
     const folder = vscode.workspace.workspaceFolders?.[0]?.uri;
     if (!folder && !(destArg instanceof vscode.Uri)) {
       return undefined;
     }
-    const dest = asUri(destArg) ?? vscode.Uri.joinPath(folder!, '.vscode', 'drawgraph-library.xml');
+    const dest = asUri(destArg) ?? vscode.Uri.joinPath(folder!, '.vscode', 'drawnext-library.xml');
     try {
       await vscode.workspace.fs.stat(dest);
     } catch {
@@ -976,7 +976,7 @@ export function registerAdvancedCommands({
   });
 
   // v0.6: Workspace Cross-Diagram Node Search
-  register('drawGraph.searchDiagrams', async (queryArg?: unknown) => {
+  register('drawNext.searchDiagrams', async (queryArg?: unknown) => {
     if (typeof queryArg === 'string') {
       return searchWorkspaceDiagramNodes(queryArg);
     }
@@ -985,7 +985,7 @@ export function registerAdvancedCommands({
   });
 
   // v0.6: Architecture Drift Detection (Codebase <-> Diagrams)
-  register('drawGraph.checkArchitectureDrift', async (interactiveArg?: unknown) => {
+  register('drawNext.checkArchitectureDrift', async (interactiveArg?: unknown) => {
     const folder = vscode.workspace.workspaceFolders?.[0]?.uri;
     if (!folder) {
       return { undocumentedCodeItems: [], staleDiagramRefs: [], coveredCount: 0, totalCodeItems: 0, coveragePercent: 100 };
@@ -1133,7 +1133,7 @@ export function registerAdvancedCommands({
 
   // v0.6: Git Diff / PR Architecture Impact Diagram
   register(
-    'drawGraph.generatePrImpactDiagram',
+    'drawNext.generatePrImpactDiagram',
     async (baseRefArg?: unknown, formatArg?: unknown, destArg?: unknown): Promise<vscode.TextDocument | vscode.Uri | undefined> => {
       if (!vscode.workspace.isTrusted) {
         void vscode.window.showWarningMessage(t('Git PR Impact Diagram requires a trusted workspace.'));
@@ -1279,7 +1279,7 @@ export function registerAdvancedCommands({
 
   // v0.6: Markdown One-Click Publish Compiler
   register(
-    'drawGraph.markdown.compilePublish',
+    'drawNext.markdown.compilePublish',
     async (uriArg?: unknown, formatArg?: unknown) => {
       const targetUri = asUri(uriArg) ?? vscode.window.activeTextEditor?.document.uri;
       if (!targetUri || !/\.md$/i.test(targetUri.path)) {
@@ -1312,18 +1312,18 @@ export function registerAdvancedCommands({
   );
 
   // v0.6: Diagrams-as-Code CI Workflow Scaffolder
-  register('drawGraph.ci.createWorkflow', async (baseDirArg?: unknown) => {
+  register('drawNext.ci.createWorkflow', async (baseDirArg?: unknown) => {
     const folder = asUri(baseDirArg) ?? vscode.workspace.workspaceFolders?.[0]?.uri;
     if (!folder) {
       return undefined;
     }
-    const wfUri = vscode.Uri.joinPath(folder, '.github', 'workflows', 'drawgraph-check.yml');
-    const scriptUri = vscode.Uri.joinPath(folder, '.github', 'scripts', 'drawgraph-ci-check.mjs');
-    await vscode.workspace.fs.writeFile(wfUri, Buffer.from(buildDrawGraphCiWorkflowYaml(), 'utf8'));
-    await vscode.workspace.fs.writeFile(scriptUri, Buffer.from(buildDrawGraphCiScript(), 'utf8'));
+    const wfUri = vscode.Uri.joinPath(folder, '.github', 'workflows', 'drawnext-check.yml');
+    const scriptUri = vscode.Uri.joinPath(folder, '.github', 'scripts', 'drawnext-ci-check.mjs');
+    await vscode.workspace.fs.writeFile(wfUri, Buffer.from(buildDrawNextCiWorkflowYaml(), 'utf8'));
+    await vscode.workspace.fs.writeFile(scriptUri, Buffer.from(buildDrawNextCiScript(), 'utf8'));
     const doc = await vscode.workspace.openTextDocument(wfUri);
     await vscode.window.showTextDocument(doc);
-    void vscode.window.setStatusBarMessage(t('Created DrawGraph CI workflow & validation script'), 3500);
+    void vscode.window.setStatusBarMessage(t('Created DrawNext CI workflow & validation script'), 3500);
     return { workflowUri: wfUri, scriptUri };
   });
 }

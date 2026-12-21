@@ -14,8 +14,8 @@ import {
 
 export { AI_PROVIDER_IDS, AI_PROVIDER_PRESETS, type AiProviderId };
 
-const SECRET_KEY_PREFIX = 'drawGraph.ai.apiKey.';
-const ACCEPTED_TARGETS_STATE_KEY = 'drawGraph.ai.acceptedTargets';
+const SECRET_KEY_PREFIX = 'drawNext.ai.apiKey.';
+const ACCEPTED_TARGETS_STATE_KEY = 'drawNext.ai.acceptedTargets';
 
 let secretStorage: vscode.SecretStorage | undefined;
 const cachedProvidersWithKeys = new Set<AiProviderId>();
@@ -331,7 +331,7 @@ export async function ensureAiConsent(
   const onceBtn = t('Continue Once');
   const alwaysBtn = t('Always Allow for {0}', targetLabel);
   const choice = await vscode.window.showInformationMessage(
-    t('DrawGraph AI will send your prompt and selected diagram/code context to {0}. Continue?', targetLabel),
+    t('DrawNext AI will send your prompt and selected diagram/code context to {0}. Continue?', targetLabel),
     { modal: true },
     onceBtn,
     alwaysBtn,
@@ -369,7 +369,7 @@ export async function runAiPrompt(
     if (!lmApi) {
       throw new Error(
         t(
-          'No built-in VS Code Language Model API is available. Switch DrawGraph AI Provider in Settings (e.g. DeepSeek, OpenAI, Qwen, Ollama, or OpenAI Compatible).',
+          'No built-in VS Code Language Model API is available. Switch DrawNext AI Provider in Settings (e.g. DeepSeek, OpenAI, Qwen, Ollama, or OpenAI Compatible).',
         ),
       );
     }
@@ -384,7 +384,7 @@ export async function runAiPrompt(
     if (models.length === 0) {
       throw new Error(
         t(
-          'No VS Code chat models are currently installed/signed-in. Install GitHub Copilot Chat or configure an API provider in DrawGraph Settings.',
+          'No VS Code chat models are currently installed/signed-in. Install GitHub Copilot Chat or configure an API provider in DrawNext Settings.',
         ),
       );
     }
@@ -417,7 +417,7 @@ export async function runAiPrompt(
   const baseUrl = snap.effectiveBaseUrl.replace(/\/+$/, '');
   if (!baseUrl) {
     throw new Error(
-      t('No Base URL configured for AI provider "{0}". Set "drawGraph.ai.baseUrl" in Settings.', provider),
+      t('No Base URL configured for AI provider "{0}". Set "drawNext.ai.baseUrl" in Settings.', provider),
     );
   }
 
@@ -443,7 +443,7 @@ export async function runAiPrompt(
   }
   if (!model) {
     throw new Error(
-      t('No model specified for "{0}". Set "drawGraph.ai.model" or click Discover Models in Settings.', provider),
+      t('No model specified for "{0}". Set "drawNext.ai.model" or click Discover Models in Settings.', provider),
     );
   }
 
@@ -517,7 +517,7 @@ async function streamOpenAiCompatibleCompletion(args: {
           {
             role: 'system',
             content:
-              'You are DrawGraph AI, a precise software & hardware diagramming assistant for Mermaid, PlantUML, Draw.io XML, Graphviz DOT, and WaveDrom.',
+              'You are DrawNext AI, a precise software & hardware diagramming assistant for Mermaid, PlantUML, Draw.io XML, Graphviz DOT, and WaveDrom.',
           },
           { role: 'user', content: args.prompt },
         ],

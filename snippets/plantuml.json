@@ -139,7 +139,7 @@
     "body": [
       "@startjson",
       "{",
-      "  \"${1:service}\": \"${2:drawgraph}\",",
+      "  \"${1:service}\": \"${2:drawnext}\",",
       "  \"${3:enabled}\": true,",
       "  \"${4:items}\": [\"${5:mermaid}\", \"${6:plantuml}\"]",
       "}",

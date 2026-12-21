@@ -102,7 +102,7 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
     return document;
   };
 
-  register('drawGraph.openSettings', () => {
+  register('drawNext.openSettings', () => {
     const tabCtx = activeTabContext();
     const isDrawioTab =
       tabCtx.viewType === DrawioEditorProvider.viewType || tabCtx.viewType === DrawioEditorProvider.pngViewType;
@@ -118,9 +118,9 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
     settingsPanel.open();
   });
 
-  register('drawGraph.preview.open', (uri?: unknown) => previews.open(asUri(uri), false));
-  register('drawGraph.preview.openToSide', (uri?: unknown) => previews.open(asUri(uri), true));
-  register('drawGraph.preview.openAtLine', async (uri?: unknown, line?: unknown) => {
+  register('drawNext.preview.open', (uri?: unknown) => previews.open(asUri(uri), false));
+  register('drawNext.preview.openToSide', (uri?: unknown) => previews.open(asUri(uri), true));
+  register('drawNext.preview.openAtLine', async (uri?: unknown, line?: unknown) => {
     const target = asUri(uri);
     const lineNum = typeof line === 'number' ? line : undefined;
     if (target && lineNum !== undefined) {
@@ -132,8 +132,8 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
     }
     await previews.open(target, true, lineNum);
   });
-  register('drawGraph.preview.toggleLock', () => previews.toggleLockActive());
-  register('drawGraph.plantuml.exportBlock', (uri?: unknown, blockIdx?: unknown, fmt?: unknown) => {
+  register('drawNext.preview.toggleLock', () => previews.toggleLockActive());
+  register('drawNext.plantuml.exportBlock', (uri?: unknown, blockIdx?: unknown, fmt?: unknown) => {
     const target = asUri(uri);
     if (target) {
       const format = fmt === 'png' ? 'png' : fmt === 'pdf' ? 'pdf' : 'svg';
@@ -142,7 +142,7 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
     return undefined;
   });
 
-  register('drawGraph.plantuml.generateUrl', async (uriArg?: unknown, modeArg?: unknown): Promise<string | undefined> => {
+  register('drawNext.plantuml.generateUrl', async (uriArg?: unknown, modeArg?: unknown): Promise<string | undefined> => {
     const editor = vscode.window.activeTextEditor;
     const targetUri = asUri(uriArg) ?? editor?.document.uri;
     if (!targetUri) {
@@ -189,7 +189,7 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
   });
 
   register(
-    'drawGraph.exportDocumentDiagrams',
+    'drawNext.exportDocumentDiagrams',
     async (uriArg?: unknown, formatArg?: unknown, outDirArg?: unknown): Promise<vscode.Uri[]> => {
       const targetUri = asUri(uriArg) ?? vscode.window.activeTextEditor?.document.uri;
       if (!targetUri) {
@@ -346,7 +346,7 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
     },
   );
 
-  register('drawGraph.extractSource', async (uriArg?: unknown): Promise<vscode.TextDocument | undefined> => {
+  register('drawNext.extractSource', async (uriArg?: unknown): Promise<vscode.TextDocument | undefined> => {
     const targetUri = asUri(uriArg) ?? activeTabContext().uri;
     if (!targetUri) {
       return undefined;
@@ -387,7 +387,7 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
     return doc;
   });
 
-  register('drawGraph.drawio.navigateCodeLinks', async (explicitTarget?: unknown): Promise<boolean> => {
+  register('drawNext.drawio.navigateCodeLinks', async (explicitTarget?: unknown): Promise<boolean> => {
     if (typeof explicitTarget === 'string') {
       return navigateToCodeTarget(explicitTarget, activeTabContext().uri);
     }
@@ -418,7 +418,7 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
     return picked ? navigateToCodeTarget(picked.link.label, active.uri) : false;
   });
 
-  register('drawGraph.drawio.insertCodeSymbol', async (explicitSymbol?: unknown): Promise<boolean> => {
+  register('drawNext.drawio.insertCodeSymbol', async (explicitSymbol?: unknown): Promise<boolean> => {
     if (typeof explicitSymbol === 'string' && explicitSymbol.trim()) {
       const clean = explicitSymbol.trim().replace(/^#/, '');
       return drawio.insertCodeSymbolNode(`#${clean}`, `#${clean}`);
@@ -453,11 +453,11 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
     return drawio.insertCodeSymbolNode(`#${name}`, `#${name}`);
   });
 
-  register('drawGraph.drawio.exportSvg', (to?: unknown) => drawio.exportActive('xmlsvg', asUri(to)));
-  register('drawGraph.drawio.exportPng', (to?: unknown) => drawio.exportActive('xmlpng', asUri(to)));
-  register('drawGraph.drawio.exportPdf', (to?: unknown) => drawio.exportActivePdf(asUri(to)));
+  register('drawNext.drawio.exportSvg', (to?: unknown) => drawio.exportActive('xmlsvg', asUri(to)));
+  register('drawNext.drawio.exportPng', (to?: unknown) => drawio.exportActive('xmlpng', asUri(to)));
+  register('drawNext.drawio.exportPdf', (to?: unknown) => drawio.exportActivePdf(asUri(to)));
   register(
-    'drawGraph.drawio.exportAllPages',
+    'drawNext.drawio.exportAllPages',
     async (uriArg?: unknown, fmtArg?: unknown, outDirArg?: unknown): Promise<vscode.Uri[]> => {
       let format: 'svg' | 'png' | 'pdf' = 'svg';
       if (fmtArg === 'svg' || fmtArg === 'png' || fmtArg === 'pdf') {
@@ -481,29 +481,29 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
       );
     },
   );
-  register('drawGraph.drawio.copySvg', () => drawio.copyActive('svg'));
-  register('drawGraph.drawio.copyPng', () => drawio.copyActive('png'));
-  register('drawGraph.drawio.openAsText', async () => {
+  register('drawNext.drawio.copySvg', () => drawio.copyActive('svg'));
+  register('drawNext.drawio.copyPng', () => drawio.copyActive('png'));
+  register('drawNext.drawio.openAsText', async () => {
     const uri = drawio.activeDocumentUri;
     if (uri) {
       await vscode.commands.executeCommand('vscode.openWith', uri, 'default');
     }
   });
 
-  register('drawGraph.drawio.new', async (explicitTarget?: unknown) => {
+  register('drawNext.drawio.new', async (explicitTarget?: unknown) => {
     const target = asUri(explicitTarget) ?? (await promptNewDrawioUri());
     if (target) {
       await createAndOpenDrawio(target);
     }
   });
 
-  register('drawGraph.mermaid.new', () => newTextDiagram('mermaid', MERMAID_TEMPLATE));
-  register('drawGraph.plantuml.new', () => newTextDiagram('plantuml', PLANTUML_TEMPLATE));
-  register('drawGraph.dot.new', () => newTextDiagram('dot', DOT_TEMPLATE));
-  register('drawGraph.wavedrom.new', () => newTextDiagram('wavedrom', WAVEDROM_TEMPLATE));
-  register('drawGraph.d2.new', () => newTextDiagram('d2', D2_TEMPLATE));
+  register('drawNext.mermaid.new', () => newTextDiagram('mermaid', MERMAID_TEMPLATE));
+  register('drawNext.plantuml.new', () => newTextDiagram('plantuml', PLANTUML_TEMPLATE));
+  register('drawNext.dot.new', () => newTextDiagram('dot', DOT_TEMPLATE));
+  register('drawNext.wavedrom.new', () => newTextDiagram('wavedrom', WAVEDROM_TEMPLATE));
+  register('drawNext.d2.new', () => newTextDiagram('d2', D2_TEMPLATE));
 
-  register('drawGraph.diagram.newFromTemplate', async (templateId?: unknown) => {
+  register('drawNext.diagram.newFromTemplate', async (templateId?: unknown) => {
     const chosen =
       typeof templateId === 'string'
         ? DIAGRAM_TEMPLATES.find((tpl) => tpl.id === templateId)
@@ -526,7 +526,7 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
     await newTextDiagram(chosen.kind, chosen.content);
   });
 
-  register('drawGraph.mermaid.openInDrawio', async (uriArg?: unknown, explicitSource?: unknown, explicitDest?: unknown) => {
+  register('drawNext.mermaid.openInDrawio', async (uriArg?: unknown, explicitSource?: unknown, explicitDest?: unknown) => {
     const sourceUri = asUri(uriArg) ?? vscode.window.activeTextEditor?.document.uri;
     let mermaidSource = typeof explicitSource === 'string' ? explicitSource : undefined;
     if (mermaidSource === undefined && sourceUri) {
@@ -562,7 +562,7 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
     run?: () => Thenable<unknown> | Promise<unknown> | void;
   }
 
-  register('drawGraph.quickMenu', async (uriArg?: unknown, directActionId?: unknown) => {
+  register('drawNext.quickMenu', async (uriArg?: unknown, directActionId?: unknown) => {
     const tabCtx = activeTabContext();
     const targetUri = asUri(uriArg) ?? tabCtx.uri;
     const isDrawioTab =
@@ -573,23 +573,23 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
       contextual.push(
         {
           id: 'openSettings',
-          label: `$(settings-gear) ${t('DrawGraph Settings…')}`,
-          run: () => vscode.commands.executeCommand('drawGraph.openSettings'),
+          label: `$(settings-gear) ${t('DrawNext Settings…')}`,
+          run: () => vscode.commands.executeCommand('drawNext.openSettings'),
         },
         {
           id: 'visualDiff',
           label: `$(diff) ${t('Visual Diagram Diff vs Git HEAD')}`,
-          run: () => vscode.commands.executeCommand('drawGraph.visualDiff', targetUri),
+          run: () => vscode.commands.executeCommand('drawNext.visualDiff', targetUri),
         },
         {
           id: 'navigateCodeLinks',
           label: `$(link) ${t('Navigate Code Links…')}`,
-          run: () => vscode.commands.executeCommand('drawGraph.drawio.navigateCodeLinks'),
+          run: () => vscode.commands.executeCommand('drawNext.drawio.navigateCodeLinks'),
         },
         {
           id: 'insertCodeSymbol',
           label: `$(symbol-class) ${t('Insert Workspace Code Symbol…')}`,
-          run: () => vscode.commands.executeCommand('drawGraph.drawio.insertCodeSymbol'),
+          run: () => vscode.commands.executeCommand('drawNext.drawio.insertCodeSymbol'),
         },
         {
           id: 'exportSvg',
@@ -609,22 +609,22 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
         {
           id: 'exportHtml',
           label: `$(globe) ${t('Export as Interactive HTML')}`,
-          run: () => vscode.commands.executeCommand('drawGraph.exportHtml', targetUri),
+          run: () => vscode.commands.executeCommand('drawNext.exportHtml', targetUri),
         },
         {
           id: 'drawioToMermaid',
           label: `$(arrow-swap) ${t('Convert Draw.io to Mermaid')}`,
-          run: () => vscode.commands.executeCommand('drawGraph.convert.drawioToMermaid', targetUri),
+          run: () => vscode.commands.executeCommand('drawNext.convert.drawioToMermaid', targetUri),
         },
         {
           id: 'drawioToPlantuml',
           label: `$(arrow-swap) ${t('Convert Draw.io to PlantUML')}`,
-          run: () => vscode.commands.executeCommand('drawGraph.convert.drawioToPlantuml', targetUri),
+          run: () => vscode.commands.executeCommand('drawNext.convert.drawioToPlantuml', targetUri),
         },
         {
           id: 'exportAllPages',
           label: `$(files) ${t('Export All Pages…')}`,
-          run: () => vscode.commands.executeCommand('drawGraph.drawio.exportAllPages', targetUri),
+          run: () => vscode.commands.executeCommand('drawNext.drawio.exportAllPages', targetUri),
         },
         {
           id: 'copyPng',
@@ -657,27 +657,27 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
           {
             id: 'aiModify',
             label: `$(sparkle) ${t('AI Modify / Optimize Diagram…')}`,
-            run: () => vscode.commands.executeCommand('drawGraph.ai.openStudio', { mode: 'modify', targetUri }),
+            run: () => vscode.commands.executeCommand('drawNext.ai.openStudio', { mode: 'modify', targetUri }),
           },
           {
             id: 'aiExplain',
             label: `$(comment-discussion) ${t('AI Architecture Review & Explain')}`,
-            run: () => vscode.commands.executeCommand('drawGraph.ai.explainDiagram', targetUri),
+            run: () => vscode.commands.executeCommand('drawNext.ai.explainDiagram', targetUri),
           },
           {
             id: 'visualDiff',
             label: `$(diff) ${t('Visual Diagram Diff vs Git HEAD')}`,
-            run: () => vscode.commands.executeCommand('drawGraph.visualDiff', targetUri),
+            run: () => vscode.commands.executeCommand('drawNext.visualDiff', targetUri),
           },
           {
             id: 'exportPdf',
             label: `$(file-pdf) ${t('Export as PDF')}`,
-            run: () => vscode.commands.executeCommand('drawGraph.exportPdf', targetUri),
+            run: () => vscode.commands.executeCommand('drawNext.exportPdf', targetUri),
           },
           {
             id: 'exportHtml',
             label: `$(globe) ${t('Export as Interactive HTML')}`,
-            run: () => vscode.commands.executeCommand('drawGraph.exportHtml', targetUri),
+            run: () => vscode.commands.executeCommand('drawNext.exportHtml', targetUri),
           },
         );
         if (kind === 'mermaid') {
@@ -685,12 +685,12 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
             {
               id: 'mermaidToDrawio',
               label: `$(type-hierarchy) ${t('Open in Draw.io')}`,
-              run: () => vscode.commands.executeCommand('drawGraph.mermaid.openInDrawio', targetUri),
+              run: () => vscode.commands.executeCommand('drawNext.mermaid.openInDrawio', targetUri),
             },
             {
               id: 'mermaidToPlantuml',
               label: `$(arrow-swap) ${t('Convert Mermaid to PlantUML')}`,
-              run: () => vscode.commands.executeCommand('drawGraph.convert.mermaidToPlantuml', targetUri),
+              run: () => vscode.commands.executeCommand('drawNext.convert.mermaidToPlantuml', targetUri),
             },
           );
         } else if (kind === 'plantuml') {
@@ -698,17 +698,17 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
             {
               id: 'plantumlToMermaid',
               label: `$(arrow-swap) ${t('Convert PlantUML to Mermaid')}`,
-              run: () => vscode.commands.executeCommand('drawGraph.convert.plantumlToMermaid', targetUri),
+              run: () => vscode.commands.executeCommand('drawNext.convert.plantumlToMermaid', targetUri),
             },
             {
               id: 'plantumlUrl',
               label: `$(link-external) ${t('Generate Shareable PlantUML URL…')}`,
-              run: () => vscode.commands.executeCommand('drawGraph.plantuml.generateUrl', targetUri),
+              run: () => vscode.commands.executeCommand('drawNext.plantuml.generateUrl', targetUri),
             },
             {
               id: 'batchExport',
               label: `$(export) ${t('Export All Diagrams in File…')}`,
-              run: () => vscode.commands.executeCommand('drawGraph.exportDocumentDiagrams', targetUri),
+              run: () => vscode.commands.executeCommand('drawNext.exportDocumentDiagrams', targetUri),
             },
           );
         }
@@ -722,12 +722,12 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
           {
             id: 'batchExport',
             label: `$(export) ${t('Export All Diagrams in File…')}`,
-            run: () => vscode.commands.executeCommand('drawGraph.exportDocumentDiagrams', targetUri),
+            run: () => vscode.commands.executeCommand('drawNext.exportDocumentDiagrams', targetUri),
           },
           {
             id: 'markdownPublish',
             label: `$(book) ${t('Compile Markdown for Publish (Static Diagram Assets)')}`,
-            run: () => vscode.commands.executeCommand('drawGraph.markdown.compilePublish', targetUri),
+            run: () => vscode.commands.executeCommand('drawNext.markdown.compilePublish', targetUri),
           },
         );
       } else if (/\.(?:drawio|dio|svg|png|xml)$/i.test(targetUri.path)) {
@@ -744,38 +744,38 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
           contextual.push({
             id: 'extractSource',
             label: `$(file-code) ${t('Extract Embedded Diagram Source')}`,
-            run: () => vscode.commands.executeCommand('drawGraph.extractSource', targetUri),
+            run: () => vscode.commands.executeCommand('drawNext.extractSource', targetUri),
           });
         }
       } else if (/\.(?:proto|prisma)$/i.test(targetUri.path) || /(?:openapi|swagger).*\.(?:ya?ml|json)$/i.test(targetUri.path)) {
         contextual.push({
           id: 'generateFromSpec',
           label: `$(symbol-interface) ${t('Generate Diagram from OpenAPI / Proto / Prisma…')}`,
-          run: () => vscode.commands.executeCommand('drawGraph.generateFromSpec', targetUri),
+          run: () => vscode.commands.executeCommand('drawNext.generateFromSpec', targetUri),
         });
       } else if (/(?:docker-compose|compose).*\.(?:ya?ml)$|\.github\/workflows\/.*\.(?:ya?ml)$/i.test(targetUri.path)) {
         contextual.push({
           id: 'generateInfraDiagram',
           label: `$(server-process) ${t('Generate Topology from Compose / GitHub Actions…')}`,
-          run: () => vscode.commands.executeCommand('drawGraph.generateInfraDiagram', targetUri),
+          run: () => vscode.commands.executeCommand('drawNext.generateInfraDiagram', targetUri),
         });
       } else if (/\.(?:sql|json)$/i.test(targetUri.path)) {
         contextual.push({
           id: 'generateFromData',
           label: `$(database) ${t('Generate Diagram from SQL / JSON…')}`,
-          run: () => vscode.commands.executeCommand('drawGraph.generateFromData', targetUri),
+          run: () => vscode.commands.executeCommand('drawNext.generateFromData', targetUri),
         });
       } else if (/\.(?:ts|tsx|js|jsx|mjs|cjs|py|java|cs|go|rs|cpp|hpp|c|h|dart)$/i.test(targetUri.path)) {
         contextual.push(
           {
             id: 'generateClassDiagram',
             label: `$(symbol-class) ${t('Generate Class Diagram from Code…')}`,
-            run: () => vscode.commands.executeCommand('drawGraph.generateClassDiagram', targetUri),
+            run: () => vscode.commands.executeCommand('drawNext.generateClassDiagram', targetUri),
           },
           {
             id: 'generateDependencyDiagram',
             label: `$(references) ${t('Generate Module Dependency Diagram…')}`,
-            run: () => vscode.commands.executeCommand('drawGraph.generateDependencyDiagram', targetUri),
+            run: () => vscode.commands.executeCommand('drawNext.generateDependencyDiagram', targetUri),
           },
         );
       }
@@ -786,19 +786,19 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
         id: 'aiStudio',
         label: `$(sparkle) ${t('AI Diagram Studio…')}`,
         detail: t('Generate, modify, optimize, fix syntax, or review architecture with AI'),
-        run: () => vscode.commands.executeCommand('drawGraph.ai.openStudio'),
+        run: () => vscode.commands.executeCommand('drawNext.ai.openStudio'),
       },
       {
         id: 'aiGenerate',
         label: `$(wand) ${t('Generate Diagram from Prompt with AI…')}`,
         detail: t('Create Mermaid, Draw.io, PlantUML, Graphviz DOT, or WaveDrom from natural language'),
-        run: () => vscode.commands.executeCommand('drawGraph.ai.generateDiagram'),
+        run: () => vscode.commands.executeCommand('drawNext.ai.generateDiagram'),
       },
       {
         id: 'newDrawio',
         label: `$(edit) ${t('New Draw.io Diagram')}`,
         detail: '.drawio / .drawio.svg / .drawio.png',
-        run: () => vscode.commands.executeCommand('drawGraph.drawio.new'),
+        run: () => vscode.commands.executeCommand('drawNext.drawio.new'),
       },
       {
         id: 'newMermaid',
@@ -822,74 +822,74 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
         id: 'searchDiagrams',
         label: `$(search) ${t('Search Nodes Across Workspace Diagrams…')}`,
         detail: t('Find any service, node, or label across all workspace diagrams'),
-        run: () => vscode.commands.executeCommand('drawGraph.searchDiagrams'),
+        run: () => vscode.commands.executeCommand('drawNext.searchDiagrams'),
       },
       {
         id: 'prImpact',
         label: `$(git-pull-request) ${t('Generate Git PR Impact Diagram…')}`,
         detail: t('Visualize changed files and downstream affected dependents'),
-        run: () => vscode.commands.executeCommand('drawGraph.generatePrImpactDiagram'),
+        run: () => vscode.commands.executeCommand('drawNext.generatePrImpactDiagram'),
       },
       {
         id: 'archDrift',
         label: `$(pulse) ${t('Check Architecture Drift (Code ↔ Diagrams)')}`,
         detail: t('Find undocumented modules and stale diagram references'),
-        run: () => vscode.commands.executeCommand('drawGraph.checkArchitectureDrift'),
+        run: () => vscode.commands.executeCommand('drawNext.checkArchitectureDrift'),
       },
       {
         id: 'newFromTemplate',
         label: `$(symbol-misc) ${t('New Diagram from Template…')}`,
         detail: t('Choose from 13 built-in diagram templates'),
-        run: () => vscode.commands.executeCommand('drawGraph.diagram.newFromTemplate'),
+        run: () => vscode.commands.executeCommand('drawNext.diagram.newFromTemplate'),
       },
       {
         id: 'codeClassDiagram',
         label: `$(symbol-class) ${t('Generate Class Diagram from Code…')}`,
         detail: t('Analyze workspace classes & interfaces into Mermaid, PlantUML, or Draw.io'),
-        run: () => vscode.commands.executeCommand('drawGraph.generateClassDiagram', targetUri),
+        run: () => vscode.commands.executeCommand('drawNext.generateClassDiagram', targetUri),
       },
       {
         id: 'codeDepDiagram',
         label: `$(references) ${t('Generate Module Dependency Diagram…')}`,
         detail: t('Visualize local module imports across files'),
-        run: () => vscode.commands.executeCommand('drawGraph.generateDependencyDiagram', targetUri),
+        run: () => vscode.commands.executeCommand('drawNext.generateDependencyDiagram', targetUri),
       },
       {
         id: 'dataDiagram',
         label: `$(database) ${t('Generate Diagram from SQL / JSON…')}`,
         detail: t('Convert SQL CREATE TABLE or JSON into ER / Mindmap diagrams'),
-        run: () => vscode.commands.executeCommand('drawGraph.generateFromData', targetUri),
+        run: () => vscode.commands.executeCommand('drawNext.generateFromData', targetUri),
       },
       {
         id: 'specDiagram',
         label: `$(symbol-interface) ${t('Generate Diagram from OpenAPI / Proto / Prisma…')}`,
         detail: t('Visualize REST endpoints, gRPC services, or Prisma relations'),
-        run: () => vscode.commands.executeCommand('drawGraph.generateFromSpec', targetUri),
+        run: () => vscode.commands.executeCommand('drawNext.generateFromSpec', targetUri),
       },
       {
         id: 'infraDiagram',
         label: `$(server-process) ${t('Generate Topology from Compose / GitHub Actions…')}`,
         detail: t('Visualize Docker Compose services or CI/CD job pipelines'),
-        run: () => vscode.commands.executeCommand('drawGraph.generateInfraDiagram', targetUri),
+        run: () => vscode.commands.executeCommand('drawNext.generateInfraDiagram', targetUri),
       },
       {
         id: 'branchReview',
         label: `$(git-compare) ${t('Review All Modified Diagrams vs Branch…')}`,
         detail: t('Batch visual review of changed diagrams against main / HEAD'),
-        run: () => vscode.commands.executeCommand('drawGraph.visualDiffBranch'),
+        run: () => vscode.commands.executeCommand('drawNext.visualDiffBranch'),
       },
       {
         id: 'checkCodeLinks',
         label: `$(check-all) ${t('Audit Broken Diagram Code Links')}`,
         detail: t('Scan workspace diagrams for missing file references'),
-        run: () => vscode.commands.executeCommand('drawGraph.checkCodeLinks'),
+        run: () => vscode.commands.executeCommand('drawNext.checkCodeLinks'),
       },
       { label: '', kind: vscode.QuickPickItemKind.Separator },
       {
         id: 'settings',
-        label: `$(settings-gear) ${t('DrawGraph Settings…')}`,
+        label: `$(settings-gear) ${t('DrawNext Settings…')}`,
         detail: t('Language (中 / EN), Draw.io, Offline Pack, Mermaid & PlantUML preferences'),
-        run: () => vscode.commands.executeCommand('drawGraph.openSettings'),
+        run: () => vscode.commands.executeCommand('drawNext.openSettings'),
       },
     ];
 
@@ -905,7 +905,7 @@ export function registerCoreCommands({ context, drawio, previews, settingsPanel 
     }
 
     const picked = await vscode.window.showQuickPick(items, {
-      title: 'DrawGraph',
+      title: 'DrawNext',
       placeHolder: t('Create, preview, diff, generate, or convert diagrams'),
     });
     await picked?.run?.();

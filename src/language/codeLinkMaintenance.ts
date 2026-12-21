@@ -94,7 +94,7 @@ export async function collectBrokenLinkDiagnosticsForDocumentAsync(
         t('Broken diagram file link: "{0}" does not exist in workspace.', lk.cleanRelativePath),
         vscode.DiagnosticSeverity.Warning,
       );
-      d.source = 'DrawGraph';
+      d.source = 'DrawNext';
       d.code = BROKEN_LINK_DIAGNOSTIC_CODE;
       diags.push(d);
     }
@@ -130,7 +130,7 @@ export function collectBrokenLinkDiagnosticsForDocument(document: vscode.TextDoc
         t('Broken diagram file link: "{0}" does not exist in workspace.', lk.cleanRelativePath),
         vscode.DiagnosticSeverity.Warning,
       );
-      d.source = 'DrawGraph';
+      d.source = 'DrawNext';
       d.code = BROKEN_LINK_DIAGNOSTIC_CODE;
       diags.push(d);
     }
@@ -190,7 +190,7 @@ export interface BrokenLinkEntry {
 }
 
 export class CodeLinkMaintenanceService implements vscode.Disposable {
-  private readonly drawioDiagCollection = vscode.languages.createDiagnosticCollection('drawGraphLinks');
+  private readonly drawioDiagCollection = vscode.languages.createDiagnosticCollection('drawNextLinks');
   private readonly subs: vscode.Disposable[] = [];
 
   constructor() {
@@ -294,7 +294,7 @@ export class CodeLinkMaintenanceService implements vscode.Disposable {
                 t('Broken diagram file link: "{0}" does not exist in workspace.', lk.cleanRelativePath),
                 vscode.DiagnosticSeverity.Warning,
               );
-              d.source = 'DrawGraph';
+              d.source = 'DrawNext';
               d.code = BROKEN_LINK_DIAGNOSTIC_CODE;
               fileDiags.push(d);
             }

@@ -196,7 +196,7 @@ export class DiagramExplorerProvider
       item.iconPath = new vscode.ThemeIcon(element.kind === 'subdiagram' ? 'file-submodule' : 'layout');
       if (element.kind === 'subdiagram') {
         item.command = {
-          command: 'drawGraph.explorer.openEntry',
+          command: 'drawNext.explorer.openEntry',
           title: t('Open in Draw.io'),
           arguments: [element.uri, element.line ?? 0, 'drawio', element.pageId],
         };
@@ -213,7 +213,7 @@ export class DiagramExplorerProvider
     } else if (element.diagramType === 'markdown' || element.line !== undefined) {
       item.iconPath = new vscode.ThemeIcon(element.kind === 'subdiagram' ? 'symbol-namespace' : 'markdown');
       item.command = {
-        command: 'drawGraph.explorer.openEntry',
+        command: 'drawNext.explorer.openEntry',
         title: t('Open Diagram'),
         arguments: [element.uri, element.line, element.diagramType],
       };
@@ -230,7 +230,7 @@ export class DiagramExplorerProvider
                 : 'type-hierarchy-sub';
       item.iconPath = new vscode.ThemeIcon(iconId);
       item.command = {
-        command: 'drawGraph.explorer.openEntry',
+        command: 'drawNext.explorer.openEntry',
         title: t('Open Diagram'),
         arguments: [element.uri, 0, element.diagramType],
       };

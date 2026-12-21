@@ -274,21 +274,21 @@ body.vscode-dark[data-bg='grid'] #stage {
   filter: saturate(0.6);
 }
 
-.drawgraph-search-match {
+.drawnext-search-match {
   filter: drop-shadow(0 0 4px #f59e0b) drop-shadow(0 0 2px #f59e0b);
 }
 
-.drawgraph-search-active {
+.drawnext-search-active {
   filter: drop-shadow(0 0 6px #ef4444) drop-shadow(0 0 3px #ef4444);
 }
 
-foreignObject.drawgraph-search-match > * {
+foreignObject.drawnext-search-match > * {
   outline: 2px solid #f59e0b;
   background: rgba(245, 158, 11, 0.22);
   border-radius: 2px;
 }
 
-foreignObject.drawgraph-search-active > * {
+foreignObject.drawnext-search-active > * {
   outline: 2px solid #ef4444;
   background: rgba(239, 68, 68, 0.28);
 }
@@ -585,32 +585,32 @@ body.presentation-mode #toolbar {
   z-index: 20;
 }
 
-svg.drawgraph-has-spotlight g.node,
-svg.drawgraph-has-spotlight g.cluster,
-svg.drawgraph-has-spotlight g.edgePath,
-svg.drawgraph-has-spotlight g.actor,
-svg.drawgraph-has-spotlight g.classGroup,
-svg.drawgraph-has-spotlight g.statediagram-state,
-svg.drawgraph-has-spotlight g.er.entityBox,
-svg.drawgraph-has-spotlight path.er.relationshipLine,
-svg.drawgraph-has-spotlight .messageLine0,
-svg.drawgraph-has-spotlight .messageLine1,
-svg.drawgraph-has-spotlight .messageText,
-svg.drawgraph-has-spotlight g.elem,
-svg.drawgraph-has-spotlight g[id^='elem_'],
-svg.drawgraph-has-spotlight g.d2-node,
-svg.drawgraph-has-spotlight g.d2-container {
+svg.drawnext-has-spotlight g.node,
+svg.drawnext-has-spotlight g.cluster,
+svg.drawnext-has-spotlight g.edgePath,
+svg.drawnext-has-spotlight g.actor,
+svg.drawnext-has-spotlight g.classGroup,
+svg.drawnext-has-spotlight g.statediagram-state,
+svg.drawnext-has-spotlight g.er.entityBox,
+svg.drawnext-has-spotlight path.er.relationshipLine,
+svg.drawnext-has-spotlight .messageLine0,
+svg.drawnext-has-spotlight .messageLine1,
+svg.drawnext-has-spotlight .messageText,
+svg.drawnext-has-spotlight g.elem,
+svg.drawnext-has-spotlight g[id^='elem_'],
+svg.drawnext-has-spotlight g.d2-node,
+svg.drawnext-has-spotlight g.d2-container {
   opacity: 0.2;
   transition: opacity 0.16s ease;
 }
 
-svg.drawgraph-has-spotlight .drawgraph-spotlight-target,
-svg.drawgraph-has-spotlight .drawgraph-spotlight-target g {
+svg.drawnext-has-spotlight .drawnext-spotlight-target,
+svg.drawnext-has-spotlight .drawnext-spotlight-target g {
   opacity: 1 !important;
   filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.65));
 }
 
-.drawgraph-code-sync {
+.drawnext-code-sync {
   filter: drop-shadow(0 0 7px rgba(14, 165, 233, 0.9)) drop-shadow(0 0 2px rgba(14, 165, 233, 1));
   transition: filter 0.18s ease;
 }

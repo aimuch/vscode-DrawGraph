@@ -14,9 +14,9 @@
   let failMessage = status.dataset.fail || 'draw.io failed to load.';
 
   // @ts-ignore injected by media/shared/settingsDrawer.js
-  const settingsDrawer = window.createDrawGraphSettingsDrawer
+  const settingsDrawer = window.createDrawNextSettingsDrawer
     ? // @ts-ignore
-      window.createDrawGraphSettingsDrawer({ postMessage: (m) => vscode.postMessage(m) })
+      window.createDrawNextSettingsDrawer({ postMessage: (m) => vscode.postMessage(m) })
     : null;
 
   /**
@@ -235,7 +235,7 @@
         if (msg.copyToClipboard) {
           clipboardPngRequests.add(msg.requestId);
         }
-        postToDrawio(Object.assign({ action: 'export', format: msg.format, drawGraphRequestId: msg.requestId }, msg.options || {}));
+        postToDrawio(Object.assign({ action: 'export', format: msg.format, drawNextRequestId: msg.requestId }, msg.options || {}));
         break;
       case 'settingsState':
         settingsDrawer?.setState(msg.settings);
@@ -304,7 +304,7 @@
         vscode.postMessage({ type: 'save', xml: msg.xml });
         break;
       case 'export': {
-        const requestId = msg.message && msg.message.drawGraphRequestId;
+        const requestId = msg.message && msg.message.drawNextRequestId;
         if (requestId !== undefined) {
           if (clipboardPngRequests.delete(requestId) && msg.data) {
             writePngDataUriToClipboard(msg.data).then(

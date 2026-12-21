@@ -6,7 +6,7 @@ import test from 'node:test';
 import { deflateRawSync } from 'node:zlib';
 import * as esbuild from 'esbuild';
 
-const outdir = mkdtempSync(join(tmpdir(), 'drawgraph-v04-test-'));
+const outdir = mkdtempSync(join(tmpdir(), 'drawnext-v04-test-'));
 
 await esbuild.build({
   entryPoints: {

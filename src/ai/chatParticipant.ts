@@ -1,5 +1,5 @@
-// Optional VS Code Chat Participant (`@drawgraph`) registration using safe runtime
-// feature detection so DrawGraph stays 100% compatible with `@types/vscode ~1.85.0`.
+// Optional VS Code Chat Participant (`@drawnext`) registration using safe runtime
+// feature detection so DrawNext stays 100% compatible with `@types/vscode ~1.85.0`.
 
 import * as vscode from 'vscode';
 import type { AiDiagramStudioManager } from './aiDiagramStudio';
@@ -38,7 +38,7 @@ interface ChatNamespaceLike {
   ): vscode.Disposable & { iconPath?: vscode.Uri };
 }
 
-export function registerDrawGraphChatParticipant(
+export function registerDrawNextChatParticipant(
   context: vscode.ExtensionContext,
   aiStudio: AiDiagramStudioManager,
 ): void {
@@ -49,7 +49,7 @@ export function registerDrawGraphChatParticipant(
 
   try {
     const participant = chatNs.createChatParticipant(
-      'drawgraph.assistant',
+      'drawnext.assistant',
       async (request, _chatCtx, stream, token) => {
         const cmd = request.command || 'gen';
         const prompt = request.prompt.trim();
@@ -60,7 +60,7 @@ export function registerDrawGraphChatParticipant(
             const fmt = inferFormatFromPrompt(prompt);
             const targetFmt = fmt === 'd2' || fmt === 'drawio' ? fmt : 'mermaid';
             const doc = await vscode.commands.executeCommand<vscode.TextDocument | vscode.Uri | undefined>(
-              'drawGraph.generatePrImpactDiagram',
+              'drawNext.generatePrImpactDiagram',
               'HEAD',
               targetFmt,
             );
@@ -70,11 +70,11 @@ export function registerDrawGraphChatParticipant(
               stream.markdown(`${t('No changed files found compared to {0}.', 'HEAD')}\n\n`);
             }
           } catch (err) {
-            stream.markdown(`${t('DrawGraph AI failed: {0}', (err as Error).message)}\n\n`);
+            stream.markdown(`${t('DrawNext AI failed: {0}', (err as Error).message)}\n\n`);
           }
           stream.button({
             title: `✨ ${t('Open AI Diagram Studio')}`,
-            command: 'drawGraph.ai.openStudio',
+            command: 'drawNext.ai.openStudio',
           });
           return;
         }
@@ -104,7 +104,7 @@ export function registerDrawGraphChatParticipant(
             stream.markdown(res.explanation);
             stream.button({
               title: `✨ ${t('Open AI Diagram Studio')}`,
-              command: 'drawGraph.ai.openStudio',
+              command: 'drawNext.ai.openStudio',
               arguments: [{ mode: 'explain' }],
             });
           }
@@ -124,12 +124,12 @@ export function registerDrawGraphChatParticipant(
           stream.markdown(`\`\`\`${res.format}\n${res.code}\`\`\`\n\n${res.explanation || ''}`);
           stream.button({
             title: `✨ ${t('Open AI Diagram Studio')}`,
-            command: 'drawGraph.ai.openStudio',
+            command: 'drawNext.ai.openStudio',
           });
         }
       },
     );
-    participant.iconPath = vscode.Uri.joinPath(context.extensionUri, 'media', 'icons', 'drawgraph.svg');
+    participant.iconPath = vscode.Uri.joinPath(context.extensionUri, 'media', 'icons', 'drawnext.svg');
     context.subscriptions.push(participant);
   } catch {
     // Ignore on VS Code versions without Chat Participant support

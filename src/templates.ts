@@ -29,11 +29,11 @@ export const MERMAID_TEMPLATE = `flowchart TD
 export const PLANTUML_TEMPLATE = `@startuml
 actor User
 participant "VS Code" as Code
-participant DrawGraph
+participant DrawNext
 
 User -> Code : edit diagram
-Code -> DrawGraph : text changed
-DrawGraph --> User : live preview
+Code -> DrawNext : text changed
+DrawNext --> User : live preview
 @enduml
 `;
 

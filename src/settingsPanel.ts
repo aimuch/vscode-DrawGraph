@@ -15,8 +15,8 @@ export class SettingsPanelManager {
   constructor(private readonly context: vscode.ExtensionContext) {
     context.subscriptions.push(
       vscode.workspace.onDidChangeConfiguration((e) => {
-        if (e.affectsConfiguration('drawGraph') && this.panel) {
-          this.panel.title = t('DrawGraph Settings');
+        if (e.affectsConfiguration('drawNext') && this.panel) {
+          this.panel.title = t('DrawNext Settings');
           void this.panel.webview.postMessage({ type: 'settingsState', settings: getSettingsSnapshot() });
         }
       }),
@@ -42,12 +42,12 @@ export class SettingsPanelManager {
 
     const mediaRoot = vscode.Uri.joinPath(this.context.extensionUri, 'media');
     const panel = vscode.window.createWebviewPanel(
-      'drawGraph.settings',
-      t('DrawGraph Settings'),
+      'drawNext.settings',
+      t('DrawNext Settings'),
       vscode.ViewColumn.Active,
       { enableScripts: true, localResourceRoots: [mediaRoot] },
     );
-    panel.iconPath = vscode.Uri.joinPath(mediaRoot, 'icons', 'drawgraph.svg');
+    panel.iconPath = vscode.Uri.joinPath(mediaRoot, 'icons', 'drawnext.svg');
     this.panel = panel;
 
     const webview = panel.webview;
@@ -73,7 +73,7 @@ export class SettingsPanelManager {
   <script nonce="${nonce}">
     (function () {
       const vscode = acquireVsCodeApi();
-      const drawer = window.createDrawGraphSettingsDrawer({
+      const drawer = window.createDrawNextSettingsDrawer({
         postMessage: (m) => vscode.postMessage(m),
         standalone: true,
       });
