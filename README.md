@@ -1,6 +1,6 @@
 # DrawNext — 在 VS Code 中预览、对比与编辑 Draw.io / Mermaid / PlantUML / D2 / Graphviz DOT / WaveDrom
 
-[![CI](https://github.com/aimuch/vscode-DrawGraph/actions/workflows/ci.yml/badge.svg)](https://github.com/aimuch/vscode-DrawGraph/actions/workflows/ci.yml)
+[![CI](https://github.com/aimuch/vscode-DrawNext/actions/workflows/ci.yml/badge.svg)](https://github.com/aimuch/vscode-DrawNext/actions/workflows/ci.yml)
 
 DrawNext 是一个全功能 AI 驱动的工程架构与硬件图表 VS Code 插件，把六种常用的工程图表放进同一个编辑器里：
 
@@ -15,7 +15,7 @@ DrawNext 是一个全功能 AI 驱动的工程架构与硬件图表 VS Code 插�
 
 ## 安装
 
-在 [Releases](https://github.com/aimuch/vscode-DrawGraph/releases) 页面下载 `.vsix` 安装包：
+在 [Releases](https://github.com/aimuch/vscode-DrawNext/releases) 页面下载 `.vsix` 安装包：
 
 - **nightly**：`main` 分支每次推送后自动构建的最新版本（每次推送都会替换）。
 - **vX.Y.Z**：正式版本。

@@ -8,12 +8,12 @@
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
-    "url": "https://github.com/aimuch/vscode-DrawGraph.git"
+    "url": "https://github.com/aimuch/vscode-DrawNext.git"
   },
   "bugs": {
-    "url": "https://github.com/aimuch/vscode-DrawGraph/issues"
+    "url": "https://github.com/aimuch/vscode-DrawNext/issues"
   },
-  "homepage": "https://github.com/aimuch/vscode-DrawGraph#readme",
+  "homepage": "https://github.com/aimuch/vscode-DrawNext#readme",
   "engines": {
     "vscode": "^1.85.0"
   },
