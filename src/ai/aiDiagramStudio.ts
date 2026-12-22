@@ -1376,6 +1376,7 @@ export class AiDiagramStudioManager implements vscode.Disposable {
 
   <script nonce="${nonce}" src="${media('vendor', 'mermaid.min.js')}"></script>
   <script nonce="${nonce}" src="${media('shared', 'settingsDrawer.js')}"></script>
+  <script nonce="${nonce}" src="${media('shared', 'ui.js')}"></script>
   <script nonce="${nonce}" src="${media('ai', 'studio.js')}"></script>
 </body>
 </html>`;

@@ -1086,6 +1086,13 @@ test('v0.5 AI Diagram Studio, Multi-Provider SSE Streaming, SecretStorage, Synta
     assert.deepEqual(models, ['mock-architect-v1', 'mock-r1-reasoner']);
     assert.equal(sawAuthHeader, 'Bearer sk-test-drawnext-v05');
 
+    // An editor or preview still closing would be picked up as the target, and nothing new would open.
+    await waitFor(
+      'previews of earlier tests closed',
+      () => api.diagnostics.previews().length === 0 && api.diagnostics.drawioEditors().length === 0,
+      10000,
+    );
+
     // 2. Prompt -> Diagram generation (SSE streaming + <think> stripping + live preview)
     const genRes = await vscode.commands.executeCommand('drawNext.ai.generateDiagram', {
       prompt: 'Gateway to Order service',

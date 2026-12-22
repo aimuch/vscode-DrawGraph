@@ -303,11 +303,17 @@ class DiagramPreview {
       bgDark: t('Bg: Dark'),
       bgGrid: t('Bg: Grid'),
       zoomOut: t('Zoom out'),
+      zoomLevel: t('Zoom level'),
       resetZoom: t('Reset zoom (100%)'),
       zoomIn: t('Zoom in'),
       fit: t('Fit'),
       fitTitle: t('Fit to window'),
-      bgTitle: t('Cycle preview background'),
+      fitWidth: t('Fit width'),
+      bgTitle: t('Preview background'),
+      bgOptAuto: t('Follow theme'),
+      bgOptLight: t('Light'),
+      bgOptDark: t('Dark'),
+      bgOptGrid: t('Checkerboard'),
       map: t('Map'),
       mapTitle: t('Toggle minimap (m)'),
       find: t('Find'),
@@ -317,7 +323,7 @@ class DiagramPreview {
       exitPresent: t('Exit Presentation (Esc)'),
       laser: t('Laser'),
       lockTitle: t('Lock or unlock preview to current file'),
-      exportMenu: `${t('Export')} ▾`,
+      exportMenu: t('Export'),
       exportMenuTitle: t('Export or copy diagram'),
       exportSvg: t('Export as SVG'),
       exportSvgTitle: t('Export as SVG'),
@@ -339,8 +345,26 @@ class DiagramPreview {
       findPrev: t('Previous match'),
       findNext: t('Next match'),
       findClose: t('Close'),
+      findNone: t('No results'),
       empty: t('Nothing to preview yet.'),
       walkthroughHint: t('{0} steps · ←/→'),
+      paletteTitle: t('Search commands and nodes (?)'),
+      palettePlaceholder: t('Type a command or node name…'),
+      paletteEmpty: t('No matching command or node'),
+      groupView: t('View'),
+      groupTools: t('Tools'),
+      groupNodes: t('Nodes in this diagram'),
+      aiTitle: t('Open AI Diagram Studio'),
+      fixWithAi: t('Fix with AI'),
+      traceBoth: t('All relations'),
+      traceUp: t('Upstream'),
+      traceDown: t('Downstream'),
+      traceDeep: t('Full path'),
+      traceDeepTitle: t('Follow the whole path instead of direct neighbours only'),
+      traceSource: t('Go to source'),
+      traceClear: t('Clear relation highlight (Esc)'),
+      traceNone: t('No relations'),
+      traceLinked: t('{0} connected'),
     };
   }
 
@@ -818,12 +842,7 @@ class DiagramPreview {
   data-locked="${this.locked}"
   data-png-scale="${cfg.get<number>('preview.pngScale', 2)}"
   data-png-transparent="${cfg.get<boolean>('preview.pngTransparent', false)}"
-  data-label-locked="${tr('Locked')}"
-  data-label-unlocked="${tr('Pin')}"
-  data-bg-auto="${tr('Bg: Auto')}"
-  data-bg-light="${tr('Bg: Light')}"
-  data-bg-dark="${tr('Bg: Dark')}"
-  data-bg-grid="${tr('Bg: Grid')}"
+  data-i18n="${escapeAttr(JSON.stringify(this.buildLocalizedLabels()))}"
   data-err-invalid-svg="${tr('Invalid SVG received from renderer.')}"
   data-err-mermaid-load="${tr('Mermaid library failed to load.')}"
   data-err-png-raster="${tr('PNG export failed: the SVG could not be rasterized. Try exporting as SVG.')}"
@@ -831,19 +850,33 @@ class DiagramPreview {
   <div id="toolbar" role="toolbar" aria-label="${tr('Preview')}">
     <div class="dg-btn-group" role="group">
       <button id="zoomOut" class="dg-btn dg-btn--outline dg-btn--icon" type="button" title="${tr('Zoom out')}" aria-label="${tr('Zoom out')}">${icon('zoomOut')}</button>
-      <button id="zoomLabel" class="dg-btn dg-btn--outline" type="button" title="${tr('Reset zoom (100%)')}">100%</button>
+      <button id="zoomLabel" class="dg-btn dg-btn--outline" type="button" aria-controls="zoomDropdown" title="${tr('Zoom level')}">100%</button>
       <button id="zoomIn" class="dg-btn dg-btn--outline dg-btn--icon" type="button" title="${tr('Zoom in')}" aria-label="${tr('Zoom in')}">${icon('zoomIn')}</button>
+    </div>
+    <div id="zoomDropdown" class="dg-menu dg-menu--compact" role="menu" aria-labelledby="zoomLabel" hidden>
+      ${[50, 75, 100, 150, 200]
+        .map((z) => `<button class="dg-menu-item" type="button" role="menuitem" data-zoom="${z}"><span class="btn-label">${z}%</span>${z === 100 ? '<kbd class="dg-kbd">0</kbd>' : ''}</button>`)
+        .join('\n      ')}
+      <div class="menu-divider" role="separator"></div>
+      <button id="zoomFit" class="dg-menu-item" type="button" role="menuitem">${icon('fit')}<span class="btn-label">${tr('Fit to window')}</span><kbd class="dg-kbd">F</kbd></button>
+      <button id="zoomFitWidth" class="dg-menu-item" type="button" role="menuitem">${icon('fitWidth')}<span class="btn-label">${tr('Fit width')}</span><kbd class="dg-kbd">W</kbd></button>
     </div>
     <button id="fit" class="dg-btn dg-btn--ghost" type="button" title="${tr('Fit to window')}">${icon('fit')}<span class="btn-label">${tr('Fit')}</span></button>
     <span class="dg-sep"></span>
-    <button id="bgToggle" class="dg-btn dg-btn--ghost" type="button" title="${tr('Cycle preview background')}">${icon('background')}<span class="btn-label">${tr('Bg: Auto')}</span></button>
+    <button id="bgToggle" class="dg-btn dg-btn--ghost" type="button" aria-controls="bgDropdown" title="${tr('Preview background')}">${icon('background')}<span class="btn-label">${tr('Bg: Auto')}</span>${icon('chevronDown', 14).replace('class="dg-icon"', 'class="dg-icon dg-chevron"')}</button>
+    <div id="bgDropdown" class="dg-menu dg-menu--compact" role="menu" aria-labelledby="bgToggle" hidden>
+      <button class="dg-menu-item" type="button" role="menuitemradio" aria-checked="true" data-bg-mode="auto"><span class="bg-swatch"></span><span class="btn-label">${tr('Follow theme')}</span>${icon('check', 14)}</button>
+      <button class="dg-menu-item" type="button" role="menuitemradio" aria-checked="false" data-bg-mode="light"><span class="bg-swatch"></span><span class="btn-label">${tr('Light')}</span>${icon('check', 14)}</button>
+      <button class="dg-menu-item" type="button" role="menuitemradio" aria-checked="false" data-bg-mode="dark"><span class="bg-swatch"></span><span class="btn-label">${tr('Dark')}</span>${icon('check', 14)}</button>
+      <button class="dg-menu-item" type="button" role="menuitemradio" aria-checked="false" data-bg-mode="grid"><span class="bg-swatch"></span><span class="btn-label">${tr('Checkerboard')}</span>${icon('check', 14)}</button>
+    </div>
     <button id="mapToggle" class="dg-btn dg-btn--ghost" type="button" title="${tr('Toggle minimap (m)')}">${icon('map')}<span class="btn-label">${tr('Map')}</span></button>
     <button id="findToggle" class="dg-btn dg-btn--ghost" type="button" title="${tr('Find text in diagram (Cmd/Ctrl+F or /)')}">${icon('search')}<span class="btn-label">${tr('Find')}</span></button>
     <button id="presentToggle" class="dg-btn dg-btn--ghost" type="button" title="${tr('Presentation & Spotlight mode (p)')}">${icon('presentation')}<span class="btn-label">${tr('Present')}</span></button>
     <button id="lockToggle" class="dg-btn dg-btn--ghost" type="button" title="${tr('Lock or unlock preview to current file')}">${icon('pin')}<span class="btn-label">${tr('Pin')}</span></button>
     <span class="dg-sep"></span>
     <div class="toolbar-dropdown">
-      <button id="exportMenuBtn" class="dg-btn dg-btn--outline" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="exportDropdown" title="${tr('Export or copy diagram')}">${icon('download')}<span class="btn-label">${tr('Export')}</span>${icon('chevronDown', 14).replace('class="dg-icon"', 'class="dg-icon dg-chevron"')}</button>
+      <button id="exportMenuBtn" class="dg-btn dg-btn--outline" type="button" aria-controls="exportDropdown" title="${tr('Export or copy diagram')}">${icon('download')}<span class="btn-label">${tr('Export')}</span>${icon('chevronDown', 14).replace('class="dg-icon"', 'class="dg-icon dg-chevron"')}</button>
       <div id="exportDropdown" class="dg-menu" role="menu" aria-labelledby="exportMenuBtn" hidden>
         <button id="exportSvg" class="dg-menu-item" type="button" role="menuitem" title="${tr('Export as SVG')}">${icon('vector')}<span class="btn-label">${tr('Export as SVG')}</span></button>
         <button id="exportPng" class="dg-menu-item" type="button" role="menuitem" title="${tr('Export as PNG')}">${icon('photo')}<span class="btn-label">${tr('Export as PNG')}</span></button>
@@ -861,6 +894,7 @@ class DiagramPreview {
     </div>
     <span class="toolbar-spacer"></span>
     <span id="spinner" role="status" hidden><span class="dg-spinner"></span><span class="btn-label">${tr('Rendering…')}</span></span>
+    <button id="paletteBtn" class="dg-btn dg-btn--ghost dg-btn--icon" type="button" aria-haspopup="dialog" title="${tr('Search commands and nodes (?)')}" aria-label="${tr('Search commands and nodes (?)')}">${icon('command')}</button>
     <button id="aiStudioBtn" class="dg-btn dg-btn--ai" type="button" title="${tr('Open AI Diagram Studio')}">${icon('sparkles')}<span class="btn-label">AI</span></button>
     <button id="settingsToggle" class="dg-btn dg-btn--ghost dg-btn--icon" type="button" title="${tr('Settings')}" aria-label="${tr('Settings')}">${icon('settings')}</button>
   </div>
@@ -878,6 +912,22 @@ class DiagramPreview {
       <span class="dg-sep"></span>
       <button id="stepPlayBtn" class="dg-btn dg-btn--ghost dg-btn--icon dg-btn--sm" type="button" title="${tr('Auto-play walkthrough')}" aria-label="${tr('Auto-play walkthrough')}" aria-pressed="false"><span class="icon-play">${icon('play')}</span><span class="icon-pause">${icon('stop')}</span></button>
       <button id="stepCloseBtn" class="dg-btn dg-btn--ghost dg-btn--icon dg-btn--sm" type="button" title="${tr('Reset spotlight (Esc)')}" aria-label="${tr('Reset spotlight (Esc)')}">${icon('close')}</button>
+    </div>
+    <div id="traceHud" class="dg-float" role="group" aria-labelledby="traceName" hidden>
+      <div class="trace-head">
+        <span id="traceName"></span>
+        <span id="traceStats" aria-live="polite"></span>
+        <button id="traceSource" class="dg-btn dg-btn--ghost dg-btn--icon dg-btn--sm" type="button" title="${tr('Go to source')}" aria-label="${tr('Go to source')}">${icon('code')}</button>
+        <button id="traceClear" class="dg-btn dg-btn--ghost dg-btn--icon dg-btn--sm" type="button" title="${tr('Clear relation highlight (Esc)')}" aria-label="${tr('Clear relation highlight (Esc)')}">${icon('close')}</button>
+      </div>
+      <div id="traceControls" class="trace-controls">
+        <div id="traceDirection" class="dg-segmented" role="radiogroup" aria-labelledby="traceName">
+          <button type="button" role="radio" aria-checked="true" data-direction="both">${tr('All relations')}</button>
+          <button type="button" role="radio" aria-checked="false" data-direction="up">${tr('Upstream')}</button>
+          <button type="button" role="radio" aria-checked="false" data-direction="down">${tr('Downstream')}</button>
+        </div>
+        <button id="traceDeep" class="dg-btn dg-btn--ghost dg-btn--sm" type="button" aria-pressed="false" title="${tr('Follow the whole path instead of direct neighbours only')}">${icon('diagram')}<span class="btn-label">${tr('Full path')}</span></button>
+      </div>
     </div>
     <div id="laserDot" hidden></div>
     <div id="findBar" class="dg-float" role="search" hidden>
@@ -899,6 +949,8 @@ class DiagramPreview {
   <div id="empty" hidden><span class="empty-icon">${icon('diagram', 28)}</span><span class="btn-label">${tr('Nothing to preview yet.')}</span></div>
   ${mermaidScript}
   <script nonce="${nonce}" src="${media('shared', 'settingsDrawer.js')}"></script>
+  <script nonce="${nonce}" src="${media('shared', 'ui.js')}"></script>
+  <script nonce="${nonce}" src="${media('preview', 'graph.js')}"></script>
   <script nonce="${nonce}" src="${media('preview', 'main.js')}"></script>
 </body>
 </html>`;

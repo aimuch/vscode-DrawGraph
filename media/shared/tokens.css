@@ -304,7 +304,8 @@ body.vscode-high-contrast .dg-btn[aria-pressed='true'] .dg-icon {
 }
 
 .dg-segmented > button.active,
-.dg-segmented > button[aria-selected='true'] {
+.dg-segmented > button[aria-selected='true'],
+.dg-segmented > button[aria-checked='true'] {
   background: var(--dg-background);
   border-color: var(--dg-border);
   color: var(--dg-foreground);

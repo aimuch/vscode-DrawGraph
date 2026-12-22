@@ -125,13 +125,14 @@ export function buildInteractiveHtmlBundle(opts: InteractiveHtmlOptions): string
     background: rgba(15,23,42,0.86); border: 1px solid rgba(255,255,255,0.18); z-index: 30;
   }
   #hud button { color: #fff; border-color: rgba(255,255,255,0.24); border-radius: 999px; }
+  #hud button:hover, #hud button.active { background: rgba(255,255,255,0.18); }
   #stepHud {
     position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
     display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px;
     background: var(--bar); border: 1px solid var(--border); box-shadow: 0 4px 16px rgba(0,0,0,0.18); z-index: 25; font-size: 12px;
   }
   body.present #stepHud { bottom: 58px; }
-  svg.dg-spot g.node, svg.dg-spot g.edgePath, svg.dg-spot g.cluster, svg.dg-spot g.elem, svg.dg-spot g.d2-node { opacity: 0.18; transition: opacity 0.16s; }
+  svg.dg-spot g.node, svg.dg-spot g.edgePath, svg.dg-spot g.cluster, svg.dg-spot g.elem, svg.dg-spot g.entity, svg.dg-spot g.link, svg.dg-spot g.d2-node { opacity: 0.18; transition: opacity 0.16s; }
   svg.dg-spot .dg-spot-on, svg.dg-spot .dg-spot-on * { opacity: 1 !important; filter: drop-shadow(0 0 8px rgba(37,99,235,0.5)); }
   #laser {
     position: fixed; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
@@ -200,7 +201,7 @@ export function buildInteractiveHtmlBundle(opts: InteractiveHtmlOptions): string
     curSvg.querySelectorAll('.dg-spot-on').forEach((x) => x.classList.remove('dg-spot-on'));
     const needles = (st.targets || []).map((t) => String(t).toLowerCase());
     let hit = false;
-    curSvg.querySelectorAll('g.node, g.elem, g.cluster, g.edgePath, g.d2-node, g.d2-container').forEach((el) => {
+    curSvg.querySelectorAll('g.node, g.elem, g.entity, g.cluster, g.edgePath, g.d2-node, g.d2-container').forEach((el) => {
       const txt = (el.textContent || '').trim().toLowerCase();
       const idAttr = (el.getAttribute('id') || '').toLowerCase();
       if (needles.some((nd) => txt === nd || txt.includes(nd) || idAttr.includes(nd))) {
@@ -342,7 +343,7 @@ export function buildInteractiveHtmlBundle(opts: InteractiveHtmlOptions): string
     matches = []; matchIdx = -1;
     const q = findIn.value.trim().toLowerCase();
     if (!q || !curSvg) { findCnt.textContent = '0/0'; return; }
-    curSvg.querySelectorAll('g.node, g.elem, g.cluster, text').forEach((el) => {
+    curSvg.querySelectorAll('g.node, g.elem, g.entity, g.cluster, text').forEach((el) => {
       if ((el.textContent || '').toLowerCase().includes(q)) {
         el.classList.add('dg-match');
         matches.push(el);
@@ -357,22 +358,28 @@ export function buildInteractiveHtmlBundle(opts: InteractiveHtmlOptions): string
     }
   };
 
-  let dragging = false, sx = 0, sy = 0, moved = false;
+  let dragging = false, sx = 0, sy = 0, downX = 0, downY = 0, moved = false;
   stage.onpointerdown = (e) => {
-    if (e.button !== 0 || e.target.closest('#findBox,#minimap,#hud')) return;
-    dragging = true; moved = false; sx = e.clientX - panX; sy = e.clientY - panY;
-    stage.classList.add('dragging');
-    stage.setPointerCapture(e.pointerId);
+    if (e.button !== 0 || e.target.closest('#findBox,#minimap,#hud,#stepHud')) return;
+    dragging = true; moved = false; sx = e.clientX - panX; sy = e.clientY - panY; downX = e.clientX; downY = e.clientY;
   };
   stage.onpointermove = (e) => {
     if (presenting && laser) { laserEl.hidden = false; laserEl.style.left = e.clientX + 'px'; laserEl.style.top = e.clientY + 'px'; }
     if (!dragging) return;
-    moved = true; panX = e.clientX - sx; panY = e.clientY - sy; applyTf();
+    if (!moved) {
+      if (e.buttons === 0) { dragging = false; return; }
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) <= 4) return;
+      // Capture only once it is a drag: capturing on press would steal the click from the node.
+      moved = true;
+      stage.classList.add('dragging');
+      stage.setPointerCapture(e.pointerId);
+    }
+    panX = e.clientX - sx; panY = e.clientY - sy; applyTf();
   };
   stage.onpointerup = () => { dragging = false; stage.classList.remove('dragging'); };
   stage.onclick = (e) => {
-    if (!presenting || moved || !curSvg) return;
-    const nd = e.target instanceof Element ? e.target.closest('g.node, g.elem, g.cluster, g.edgePath') : null;
+    if (!presenting || moved || !curSvg || (e.target instanceof Element && e.target.closest('#findBox,#minimap,#hud,#stepHud'))) return;
+    const nd = e.target instanceof Element ? e.target.closest('g.node, g.elem, g.entity, g.cluster, g.edgePath') : null;
     curSvg.querySelectorAll('.dg-spot-on').forEach((x) => x.classList.remove('dg-spot-on'));
     if (nd) { curSvg.classList.add('dg-spot'); nd.classList.add('dg-spot-on'); }
     else { curSvg.classList.remove('dg-spot'); }

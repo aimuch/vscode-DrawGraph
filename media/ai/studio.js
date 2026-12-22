@@ -440,12 +440,16 @@
     }
   }
 
+  // @ts-ignore injected by media/shared/ui.js
+  const modeNav = window.DrawNextUi.arrowNav(modeBar, '.modeTab', { selectedAttr: 'aria-selected', activate: true });
+
   function syncModeUi() {
     modeBar.querySelectorAll('.modeTab').forEach((btn) => {
       const m = btn.getAttribute('data-mode');
       btn.classList.toggle('active', m === currentMode);
       btn.setAttribute('aria-selected', m === currentMode ? 'true' : 'false');
     });
+    modeNav.sync();
 
     optimizePresetsBar.hidden = currentMode !== 'optimize';
     optimizePresetsBar.querySelectorAll('.presetPill').forEach((btn) => {

@@ -701,9 +701,9 @@ export class VisualDiffManager implements vscode.Disposable {
 <body>
   <div id="diffToolbar" role="toolbar">
     <div class="diffModes dg-segmented" role="tablist">
-      <button type="button" role="tab" aria-selected="true" data-mode="side" class="active">${icon('columns', 14)}<span class="btn-label">${tr('Side-by-Side')}</span></button>
-      <button type="button" role="tab" aria-selected="false" data-mode="swipe">${icon('swipe', 14)}<span class="btn-label">${tr('Swipe')}</span></button>
-      <button type="button" role="tab" aria-selected="false" data-mode="onion">${icon('layers', 14)}<span class="btn-label">${tr('Onion / Pixel Diff')}</span></button>
+      <button type="button" role="tab" aria-selected="true" data-mode="side" class="active" title="${tr('Side-by-Side')} (1)">${icon('columns', 14)}<span class="btn-label">${tr('Side-by-Side')}</span></button>
+      <button type="button" role="tab" aria-selected="false" data-mode="swipe" title="${tr('Swipe')} (2)">${icon('swipe', 14)}<span class="btn-label">${tr('Swipe')}</span></button>
+      <button type="button" role="tab" aria-selected="false" data-mode="onion" title="${tr('Onion / Pixel Diff')} (3)">${icon('layers', 14)}<span class="btn-label">${tr('Onion / Pixel Diff')}</span></button>
     </div>
     <button id="gitRefBtn" class="dg-btn dg-btn--outline dg-btn--sm" type="button" hidden title="${tr('Select baseline Git commit or branch')}">${icon('git', 14)}<span class="btn-label">HEAD</span>${icon('chevronDown', 12)}</button>
     <div id="fileQueueWrap" class="dg-btn-group" hidden>
@@ -718,7 +718,7 @@ export class VisualDiffManager implements vscode.Disposable {
       <button id="zoomResetBtn" class="dg-btn dg-btn--outline dg-btn--sm" type="button" title="${tr('Reset zoom (100%)')}">100%</button>
       <button id="zoomInBtn" class="dg-btn dg-btn--outline dg-btn--sm dg-btn--icon" type="button" title="${tr('Zoom in')}" aria-label="${tr('Zoom in')}">${icon('zoomIn')}</button>
     </div>
-    <button id="fitBtn" class="dg-btn dg-btn--ghost dg-btn--sm" type="button">${icon('fit')}<span class="btn-label">${tr('Fit')}</span></button>
+    <button id="fitBtn" class="dg-btn dg-btn--ghost dg-btn--sm" type="button" title="${tr('Fit to window')} (F)">${icon('fit')}<span class="btn-label">${tr('Fit')}</span></button>
     <div id="onionControls" hidden>
       <label class="opacityLabel"><span id="lblOpacity">${tr('Opacity')}</span> <input id="onionSlider" type="range" min="0" max="100" value="50"></label>
       <button id="pixelDiffBtn" class="dg-btn dg-btn--outline dg-btn--sm" type="button" aria-pressed="false">${icon('diff', 14)}<span class="btn-label">${tr('Highlight Changed Pixels')}</span></button>
@@ -746,6 +746,7 @@ export class VisualDiffManager implements vscode.Disposable {
     </div>
   </div>
   ${needMermaid ? `<script nonce="${nonce}" src="${media('vendor', 'mermaid.min.js')}"></script>` : ''}
+  <script nonce="${nonce}" src="${media('shared', 'ui.js')}"></script>
   <script nonce="${nonce}" src="${media('diff', 'main.js')}"></script>
 </body>
 </html>`;

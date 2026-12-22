@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Relationship tracing in Diagram Preview**: Click a node to highlight what it connects to and dim the rest. Switch between all / upstream / downstream, follow the full path, or jump to the source. Works for Mermaid flowchart, class, state and ER diagrams, PlantUML class-style diagrams, Graphviz DOT and D2, and survives re-rendering while you type.
+- **Command palette in Diagram Preview (`?`)**: Search every preview action and every node in the diagram from one box.
+- **Zoom and background menus**: The zoom percentage opens presets plus Fit window (`F`) and Fit width (`W`); the preview background is now picked from a menu instead of being cycled.
+- **Settings drawer rework**: Search box, section navigation, switches in place of checkboxes, full keyboard and screen-reader support, and "Saved" appears only once VS Code has confirmed the value.
+- **Keyboard navigation**: Arrow keys in tab bars and segmented controls; Visual Diff gains `1`/`2`/`3` for the mode, `+`/`-`/`0`/`F` for zoom and `[`/`]` for the file queue.
+- **Fixed**: Double-clicking a preview node lost the node name when jumping to source; clicking a node in presentation mode did not spotlight it (preview and exported HTML); the walkthrough buttons in exported HTML ignored clicks; the minimap drew Mermaid diagrams as dark blobs; modern PlantUML diagrams were skipped by spotlight and walkthrough steps.
 - **Renamed DrawGraph → DrawNext**: The extension ID is now `drawnext.drawnext`, and all settings and commands moved from `drawGraph.*` to `drawNext.*`. VS Code installs it as a new extension: uninstall the old DrawGraph extension and re-apply custom settings and keybindings under the `drawNext.*` names. Existing workspace files `.vscode/drawgraph-ai.md` and `.vscode/drawgraph-library.xml` are still picked up as fallbacks.
 - **Unified webview design system**: New shared `media/shared/tokens.css` maps shadcn-style semantic roles (background, muted, accent, popover, ring, destructive…) and an Ingot radius/elevation scale onto the active VS Code theme, so every panel stays native in light, dark and high-contrast themes.
 - **Icon toolbar for Diagram Preview**: Inline Ingot stroke icons, a joined zoom button group, toggle states with tinted accents, and labels that collapse progressively into icon-only buttons on narrow panels.

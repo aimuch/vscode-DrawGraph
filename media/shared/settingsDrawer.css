@@ -133,6 +133,111 @@
   opacity: 0.85;
 }
 
+#settingsTools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 20px 8px;
+  border-bottom: 1px solid var(--dg-border, rgba(128, 128, 128, 0.35));
+}
+
+.settingsSearchBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--vscode-input-border, var(--dg-border-strong, rgba(128, 128, 128, 0.35)));
+  border-radius: var(--dg-radius-sm, 6px);
+  background-color: var(--vscode-input-background, var(--vscode-editor-background));
+  transition: border-color var(--dg-fast, 0.12s) ease, box-shadow var(--dg-fast, 0.12s) ease;
+}
+
+.settingsSearchBox:focus-within {
+  border-color: var(--vscode-focusBorder, #007acc);
+  box-shadow: 0 0 0 3px var(--dg-ring-soft, transparent);
+}
+
+.settingsSearchBox svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--vscode-descriptionForeground);
+}
+
+#settingsSearch {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--vscode-input-foreground, var(--vscode-foreground));
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+  user-select: text;
+}
+
+#settingsSearch::placeholder {
+  color: var(--vscode-input-placeholderForeground, var(--vscode-descriptionForeground));
+}
+
+#settingsNav {
+  display: flex;
+  gap: 2px;
+  margin: 0 -8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+#settingsNav button {
+  flex: none;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--dg-radius-sm, 6px);
+  background: transparent;
+  color: var(--vscode-descriptionForeground);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background-color var(--dg-fast, 0.12s) ease, color var(--dg-fast, 0.12s) ease;
+}
+
+#settingsNav button:hover {
+  color: var(--vscode-foreground);
+}
+
+#settingsNav button[aria-current='true'] {
+  background-color: var(--dg-muted-strong, rgba(128, 128, 128, 0.2));
+  color: var(--vscode-foreground);
+  font-weight: 600;
+}
+
+#settingsEmpty {
+  margin: 32px 0;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+#settingsSaved {
+  flex: none;
+  color: var(--vscode-testing-iconPassed, #2ea043);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity var(--dg-base, 0.18s) ease;
+}
+
+#settingsSaved.visible {
+  opacity: 1;
+}
+
+#settingsWidget [hidden] {
+  display: none !important;
+}
+
 #settingsContent {
   display: flex;
   flex-direction: column;
@@ -146,6 +251,7 @@
 
 #settingsWidget.standalone #settingsContent,
 #settingsWidget.standalone #settingsHeader,
+#settingsWidget.standalone #settingsTools,
 #settingsWidget.standalone #settingsFooter {
   max-width: 720px;
   width: 100%;
@@ -168,6 +274,10 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.settingsSection {
+  scroll-margin-top: 18px;
 }
 
 .settingsSection h3 {
@@ -272,27 +382,87 @@
   accent-color: var(--vscode-button-background, #007acc);
 }
 
-.settingsCheckboxes {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 8px 14px;
-  padding-top: 2px;
+/* shadcn Item group: one bordered list, each row ends in a switch. */
+.settingsSwitches {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--dg-border, rgba(128, 128, 128, 0.35));
+  border-radius: var(--dg-radius-lg, 10px);
+  background-color: var(--vscode-editor-background);
+  overflow: hidden;
 }
 
-.settingsCheckboxLabel {
-  display: inline-flex;
+.settingsSwitchRow {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  cursor: pointer;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 6px 14px;
   font-size: 12.5px;
+  cursor: pointer;
+  transition: background-color var(--dg-fast, 0.12s) ease;
 }
 
-.settingsCheckboxLabel input[type='checkbox'] {
+.settingsSwitchRow:not([hidden]) ~ .settingsSwitchRow {
+  border-top: 1px solid var(--dg-border, rgba(128, 128, 128, 0.25));
+}
+
+.settingsSwitchRow:hover {
+  background-color: var(--dg-muted, transparent);
+}
+
+/* shadcn Switch on a native checkbox, so forms, labels and screen readers keep working. */
+.settingsSwitch {
+  flex: none;
+  appearance: none;
+  position: relative;
+  width: 32px;
+  height: 18px;
   margin: 0;
-  width: 15px;
-  height: 15px;
-  accent-color: var(--vscode-button-background, #007acc);
+  border: 1px solid var(--dg-border-strong, rgba(128, 128, 128, 0.5));
+  border-radius: 999px;
+  background-color: var(--dg-muted-strong, rgba(128, 128, 128, 0.25));
   cursor: pointer;
+  transition: background-color var(--dg-base, 0.18s) ease, border-color var(--dg-base, 0.18s) ease;
+}
+
+.settingsSwitch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--vscode-foreground);
+  opacity: 0.75;
+  transition: transform var(--dg-base, 0.18s) var(--dg-ease, ease), background-color var(--dg-base, 0.18s) ease;
+}
+
+.settingsSwitch:checked {
+  border-color: transparent;
+  background-color: var(--vscode-button-background, #007acc);
+}
+
+.settingsSwitch:checked::after {
+  transform: translateX(14px);
+  background-color: var(--vscode-button-foreground, #fff);
+  opacity: 1;
+}
+
+body.vscode-high-contrast .settingsSwitch,
+body.vscode-high-contrast .settingsSwitch:checked {
+  border-color: var(--vscode-contrastBorder, #6fc3df);
+}
+
+body.vscode-high-contrast .settingsSwitch:checked {
+  background-color: var(--vscode-contrastBorder, #6fc3df);
+}
+
+body.vscode-high-contrast .settingsSwitch:checked::after {
+  background-color: #000;
 }
 
 .settingsCard {
@@ -312,6 +482,11 @@
   align-items: center;
   gap: 8px 12px;
   font-size: 12.5px;
+}
+
+/* Keeps label and field in the shared grid columns while acting as one filterable row. */
+.settingsField {
+  display: contents;
 }
 
 .settingsKey {

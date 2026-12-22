@@ -20,6 +20,16 @@
     if (target) target.textContent = text;
     else el.textContent = text;
   };
+  /** Tooltip plus accessible name for icon-only controls. @param {HTMLElement | null} el @param {string | undefined} text */
+  const setTitle = (el, text) => {
+    if (!el || typeof text !== 'string') return;
+    el.title = text;
+    if (el.hasAttribute('aria-label')) el.setAttribute('aria-label', text);
+  };
+  // @ts-ignore injected by media/shared/ui.js
+  const { arrowNav, dropdown, commandPalette } = window.DrawNextUi;
+  // @ts-ignore injected by media/preview/graph.js
+  const graphLib = window.DrawNextGraph;
   const stage = $('stage');
   const canvas = $('canvas');
   const errorBox = $('error');
@@ -55,6 +65,23 @@
   const minimap = $('minimap');
   const minimapSvg = $('minimapSvg');
   const minimapViewport = $('minimapViewport');
+  const paletteBtn = $('paletteBtn');
+  const traceHud = $('traceHud');
+  const traceDirection = $('traceDirection');
+  const traceDeep = $('traceDeep');
+  /** Floating controls that sit on top of the stage and must not pan, zoom or select. */
+  const HUD_SELECTOR = '.dg-float, #minimap';
+  /** Classes the preview adds to the live SVG; never part of an export. */
+  const RUNTIME_CLASSES = [
+    'drawnext-search-match',
+    'drawnext-search-active',
+    'drawnext-has-spotlight',
+    'drawnext-spotlight-target',
+    'drawnext-code-sync',
+    'drawnext-trace-root',
+    'drawnext-trace-edge',
+    'drawnext-trace-dim',
+  ];
 
   // @ts-ignore injected by media/shared/settingsDrawer.js
   const settingsDrawer = window.createDrawNextSettingsDrawer
@@ -66,6 +93,8 @@
     : null;
 
   const ds = document.body.dataset;
+  /** Localized UI strings; replaced as a whole when the host switches language. @type {Record<string, string>} */
+  let L = JSON.parse(ds.i18n || '{}');
   const MSG_INVALID_SVG = ds.errInvalidSvg || 'Invalid SVG received from renderer.';
   const MSG_MERMAID_LOAD = ds.errMermaidLoad || 'Mermaid library failed to load.';
   const MSG_PNG_RASTER = ds.errPngRaster || 'PNG export failed: the SVG could not be rasterized. Try exporting as SVG.';
@@ -157,18 +186,16 @@
 
   function syncLockUi() {
     lockToggle.setAttribute('aria-pressed', locked ? 'true' : 'false');
-    setLabel(lockToggle, locked ? ds.labelLocked || 'Locked' : ds.labelUnlocked || 'Pin');
+    setLabel(lockToggle, locked ? L.locked : L.pin);
   }
 
   function syncBgUi() {
     document.body.dataset.bg = view.bg;
-    const labels = {
-      auto: ds.bgAuto || 'Bg: Auto',
-      light: ds.bgLight || 'Bg: Light',
-      dark: ds.bgDark || 'Bg: Dark',
-      grid: ds.bgGrid || 'Bg: Grid',
-    };
+    const labels = { auto: L.bgAuto, light: L.bgLight, dark: L.bgDark, grid: L.bgGrid };
     setLabel(bgToggle, labels[/** @type {keyof typeof labels} */ (view.bg)] || labels.auto);
+    $('bgDropdown')
+      .querySelectorAll('[data-bg-mode]')
+      .forEach((el) => el.setAttribute('aria-checked', String(el.getAttribute('data-bg-mode') === view.bg)));
   }
 
   function syncMapUi() {
@@ -180,42 +207,44 @@
     }
   }
 
+  let minimapUrl = '';
   function rebuildMinimapSvg() {
-    if (!currentSvg || !natural.width || !natural.height) {
+    URL.revokeObjectURL(minimapUrl);
+    const markup = natural.width && natural.height ? serializeSvg() : null;
+    if (!markup) {
       minimapSvg.replaceChildren();
       return;
     }
-    const clone = /** @type {SVGSVGElement} */ (currentSvg.cloneNode(true));
-    clone.removeAttribute('style');
-    clone.removeAttribute('id');
-    clone.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
-    clone.querySelectorAll('.drawnext-search-match, .drawnext-search-active').forEach((el) => {
-      el.classList.remove('drawnext-search-match', 'drawnext-search-active');
-    });
-    if (!clone.getAttribute('viewBox')) {
-      clone.setAttribute('viewBox', `0 0 ${natural.width} ${natural.height}`);
-    }
-    clone.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-    minimapSvg.replaceChildren(clone);
+    // An image keeps the diagram's own ids and `#id { … }` styles without clashing with the live SVG.
+    minimapUrl = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }));
+    const img = document.createElement('img');
+    img.alt = '';
+    img.draggable = false;
+    img.src = minimapUrl;
+    minimapSvg.replaceChildren(img);
+  }
+
+  /** Where the scaled-down diagram sits inside the minimap frame. */
+  function minimapGeometry() {
+    const w = minimapSvg.clientWidth;
+    const h = minimapSvg.clientHeight;
+    const scale = Math.min(w / natural.width, h / natural.height);
+    return {
+      scale,
+      ox: minimapSvg.offsetLeft + (w - natural.width * scale) / 2,
+      oy: minimapSvg.offsetTop + (h - natural.height * scale) / 2,
+    };
   }
 
   function updateMinimapViewport() {
     if (minimap.hidden || !natural.width || !natural.height || !view.zoom) {
       return;
     }
-    const mw = minimap.clientWidth || 176;
-    const mh = minimap.clientHeight || 118;
-    const scale = Math.min(mw / natural.width, mh / natural.height);
-    const ox = (mw - natural.width * scale) / 2;
-    const oy = (mh - natural.height * scale) / 2;
-    const rx = ox + (-view.x / view.zoom) * scale;
-    const ry = oy + (-view.y / view.zoom) * scale;
-    const rw = (stage.clientWidth / view.zoom) * scale;
-    const rh = (stage.clientHeight / view.zoom) * scale;
-    minimapViewport.style.left = `${rx}px`;
-    minimapViewport.style.top = `${ry}px`;
-    minimapViewport.style.width = `${Math.max(8, rw)}px`;
-    minimapViewport.style.height = `${Math.max(8, rh)}px`;
+    const { scale, ox, oy } = minimapGeometry();
+    minimapViewport.style.left = `${ox + (-view.x / view.zoom) * scale}px`;
+    minimapViewport.style.top = `${oy + (-view.y / view.zoom) * scale}px`;
+    minimapViewport.style.width = `${Math.max(8, (stage.clientWidth / view.zoom) * scale)}px`;
+    minimapViewport.style.height = `${Math.max(8, (stage.clientHeight / view.zoom) * scale)}px`;
   }
 
   function persistNow() {
@@ -256,12 +285,7 @@
     if (immediate) {
       renderTransform();
     } else if (!rafId) {
-      rafId = requestAnimationFrame(() => {
-        rafId = 0;
-        canvas.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`;
-        zoomLabel.textContent = `${Math.round(view.zoom * 100)}%`;
-        updateMinimapViewport();
-      });
+      rafId = requestAnimationFrame(renderTransform);
     }
     schedulePersist();
   }
@@ -281,6 +305,19 @@
     view.zoom = clamp(zoom, MIN_ZOOM, MAX_ZOOM);
     view.x = (stage.clientWidth - natural.width * view.zoom) / 2;
     view.y = Math.max(pad, (stage.clientHeight - natural.height * view.zoom) / 2);
+    applyView(true);
+  }
+
+  /** Fills the panel width and starts at the top: the readable zoom for tall diagrams. */
+  function fitWidth() {
+    if (!natural.width || !natural.height) {
+      return;
+    }
+    const pad = 24;
+    view.zoom = clamp((stage.clientWidth - pad * 2) / natural.width, MIN_ZOOM, MAX_ZOOM);
+    view.x = (stage.clientWidth - natural.width * view.zoom) / 2;
+    view.y = Math.max(pad, (stage.clientHeight - natural.height * view.zoom) / 2);
+    view.mode = 'manual';
     applyView(true);
   }
 
@@ -342,6 +379,7 @@
     const node = /** @type {SVGSVGElement} */ (/** @type {unknown} */ (document.importNode(svg, true)));
     canvas.replaceChildren(node);
     currentSvg = node;
+    diagramGraph = null;
     natural = measure(node);
     node.setAttribute('width', String(natural.width));
     node.setAttribute('height', String(natural.height));
@@ -367,6 +405,10 @@
       fit(false);
     } else {
       applyView(true);
+    }
+    if (tracedKey) {
+      // Live edits re-render the SVG: keep the selection while the node still exists.
+      applyTrace(tracedKey);
     }
     vscode.postMessage({ type: 'status', state: 'rendered', width: natural.width, height: natural.height });
   }
@@ -401,9 +443,11 @@
 
   function showEmpty() {
     canvas.replaceChildren();
+    clearTrace();
     minimapSvg.replaceChildren();
     minimap.hidden = true;
     currentSvg = null;
+    diagramGraph = null;
     searchMatches = [];
     activeMatchIdx = -1;
     natural = { width: 0, height: 0 };
@@ -447,6 +491,7 @@
    */
   function runSearch(rawQuery, centerActive = true) {
     clearSearchHighlights();
+    findBar.classList.remove('no-match');
     const q = rawQuery.trim().toLowerCase();
     if (!q || !currentSvg) {
       findCount.textContent = '0/0';
@@ -461,7 +506,8 @@
       }
     }
     if (searchMatches.length === 0) {
-      findCount.textContent = '0/0';
+      findBar.classList.add('no-match');
+      findCount.textContent = L.findNone;
       return;
     }
     activeMatchIdx = 0;
@@ -504,6 +550,112 @@
     clearSearchHighlights();
   }
 
+  // ---- Relation tracing ----------------------------------------------------------------
+
+  /** Lazily recovered node/edge graph of the current SVG. @type {any} */
+  let diagramGraph = null;
+  let tracedKey = '';
+  /** @type {'both' | 'up' | 'down'} */
+  let traceMode = 'both';
+  let traceFullPath = false;
+
+  function getGraph() {
+    if (!diagramGraph && currentSvg) {
+      diagramGraph = graphLib.build(currentSvg);
+    }
+    return diagramGraph;
+  }
+
+  function clearTraceClasses() {
+    currentSvg?.querySelectorAll('.drawnext-trace-root, .drawnext-trace-edge, .drawnext-trace-dim').forEach((el) => {
+      el.classList.remove('drawnext-trace-root', 'drawnext-trace-edge', 'drawnext-trace-dim');
+    });
+  }
+
+  function clearTrace() {
+    if (!tracedKey) {
+      return false;
+    }
+    tracedKey = '';
+    traceHud.hidden = true;
+    clearTraceClasses();
+    return true;
+  }
+
+  /** Highlights a node with its related nodes and edges, and dims everything else. */
+  function applyTrace(/** @type {string} */ key) {
+    const graph = getGraph();
+    const node = graph?.nodes.get(key);
+    if (!node) {
+      clearTrace();
+      return;
+    }
+    tracedKey = key;
+    clearTraceClasses();
+    const hit = graphLib.trace(graph.edges, key, graph.directed ? traceMode : 'both', traceFullPath);
+    const related = new Set([key, ...hit.up, ...hit.down]);
+    const hasRelations = related.size > 1 || hit.edges.size > 0;
+    if (hasRelations) {
+      const litEls = new Set([...hit.edges].flatMap((edge) => edge.els));
+      for (const other of graph.nodes.values()) {
+        // Containers stay visible: dimming one would also dim the related nodes drawn on it.
+        if (!related.has(other.key) && !other.cluster) other.el.classList.add('drawnext-trace-dim');
+      }
+      for (const edge of graph.edges) {
+        for (const el of edge.els) el.classList.add(litEls.has(el) ? 'drawnext-trace-edge' : 'drawnext-trace-dim');
+      }
+    }
+    node.el.classList.add('drawnext-trace-root');
+
+    $('traceName').textContent = node.label || key;
+    $('traceName').title = node.label || key;
+    $('traceStats').textContent = !hasRelations
+      ? L.traceNone
+      : graph.directed
+        ? [traceMode !== 'down' && `↑ ${hit.up.size}`, traceMode !== 'up' && `↓ ${hit.down.size}`].filter(Boolean).join('  ')
+        : L.traceLinked.replace('{0}', String(related.size - 1));
+    traceDirection.hidden = !graph.directed;
+    traceDirection.querySelectorAll('[data-direction]').forEach((el) => {
+      el.setAttribute('aria-checked', String(el.getAttribute('data-direction') === traceMode));
+    });
+    traceNav.sync();
+    traceDeep.setAttribute('aria-pressed', String(traceFullPath));
+    // Keep the controls while a narrower direction is empty, so the user can switch back.
+    $('traceControls').hidden = !graph.edges.some((/** @type {any} */ e) => e.from === key || e.to === key);
+    traceHud.hidden = false;
+  }
+
+  /** @param {Element} target @returns {string} */
+  function nodeKeyAt(target) {
+    const graph = getGraph();
+    if (!graph || graph.edges.length === 0) {
+      return '';
+    }
+    for (let el = target.closest(graphLib.NODE_SELECTOR); el; el = el.parentElement?.closest(graphLib.NODE_SELECTOR) ?? null) {
+      for (const node of graph.nodes.values()) {
+        if (node.el === el) return node.key;
+      }
+    }
+    return '';
+  }
+
+  const traceNav = arrowNav(traceDirection, '[role="radio"]', { selectedAttr: 'aria-checked', activate: true });
+  traceDirection.addEventListener('click', (e) => {
+    const btn = e.target instanceof Element ? e.target.closest('[data-direction]') : null;
+    if (btn) {
+      traceMode = /** @type {'both' | 'up' | 'down'} */ (btn.getAttribute('data-direction'));
+      applyTrace(tracedKey);
+    }
+  });
+  traceDeep.addEventListener('click', () => {
+    traceFullPath = !traceFullPath;
+    applyTrace(tracedKey);
+  });
+  $('traceClear').addEventListener('click', () => clearTrace());
+  $('traceSource').addEventListener('click', () => {
+    vscode.postMessage({ type: 'openSource', label: $('traceName').textContent || '' });
+  });
+
   // ---- Presentation, Spotlight & Laser Pointer -----------------------------------------
 
   function clearSpotlight() {
@@ -520,6 +672,7 @@
 
   /** @param {boolean} next */
   function setPresentationMode(next) {
+    clearTrace();
     presentationMode = next;
     document.body.classList.toggle('presentation-mode', presentationMode);
     presentToggle.setAttribute('aria-pressed', presentationMode ? 'true' : 'false');
@@ -565,8 +718,7 @@
     }
     walkthroughHud.hidden = false;
     if (walkthroughIdx < 0 || walkthroughIdx >= walkthroughSteps.length) {
-      const tmpl = ds.walkthroughHint || '{0} steps · ←/→';
-      stepCaption.textContent = tmpl.replace('{0}', String(walkthroughSteps.length));
+      stepCaption.textContent = L.walkthroughHint.replace('{0}', String(walkthroughSteps.length));
     } else {
       const s = walkthroughSteps[walkthroughIdx];
       stepCaption.textContent = `${walkthroughIdx + 1}/${walkthroughSteps.length}: ${s.title}`;
@@ -587,13 +739,14 @@
       return;
     }
     clearSpotlight();
+    clearTrace();
     const step = walkthroughSteps[walkthroughIdx];
     const needles = (step.targets || []).map((t) => t.toLowerCase()).filter((t) => t.length >= 1);
     if (needles.length === 0) {
       return;
     }
     const candidates = currentSvg.querySelectorAll(
-      'g.node, g.cluster, g.edgePath, g.actor, g.classGroup, g.statediagram-state, g.er.entityBox, g.elem, g[id^="elem_"], g[id^="flowchart-"], g.d2-node, g.d2-container',
+      'g.node, g.cluster, g.edgePath, g.actor, g.classGroup, g.statediagram-state, g.er.entityBox, g.entity, g.elem, g[id^="elem_"], g[id^="flowchart-"], g.d2-node, g.d2-container',
     );
     /** @type {Element | null} */
     let firstMatched = null;
@@ -757,13 +910,12 @@
     }
     const clone = /** @type {SVGSVGElement} */ (currentSvg.cloneNode(true));
     clone.removeAttribute('style');
-    clone.querySelectorAll('.drawnext-search-match, .drawnext-search-active, .drawnext-spotlight-target, .drawnext-code-sync').forEach((el) => {
-      el.classList.remove('drawnext-search-match', 'drawnext-search-active', 'drawnext-spotlight-target', 'drawnext-code-sync');
-      if (el.className && typeof el.getAttribute('class') === 'string' && !el.getAttribute('class')?.trim()) {
+    for (const el of [clone, ...clone.querySelectorAll('[class*="drawnext-"]')]) {
+      el.classList.remove(...RUNTIME_CLASSES);
+      if (el.getAttribute('class') === '') {
         el.removeAttribute('class');
       }
-    });
-    clone.classList.remove('drawnext-has-spotlight');
+    }
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     clone.setAttribute('width', String(natural.width));
     clone.setAttribute('height', String(natural.height));
@@ -942,18 +1094,44 @@
 
   // ---- UI events -----------------------------------------------------------------------
 
-  $('zoomIn').addEventListener('click', () => zoomTo(view.zoom * 1.25));
-  $('zoomOut').addEventListener('click', () => zoomTo(view.zoom / 1.25));
-  zoomLabel.addEventListener('click', () => zoomTo(1));
-  $('fit').addEventListener('click', () => {
+  function fitWindow() {
     view.mode = 'auto_fit';
     fit(true);
-  });
-  bgToggle.addEventListener('click', () => {
-    const idx = BG_MODES.indexOf(view.bg);
-    view.bg = BG_MODES[(idx + 1) % BG_MODES.length];
+  }
+
+  /** @param {string} mode */
+  function setBackground(mode) {
+    view.bg = BG_MODES.includes(mode) ? mode : 'auto';
     syncBgUi();
     persistNow();
+  }
+
+  function toggleMinimap() {
+    view.showMap = !view.showMap;
+    syncMapUi();
+    persistNow();
+  }
+
+  arrowNav($('toolbar'), 'button:not([role^="menuitem"])');
+
+  $('zoomIn').addEventListener('click', () => zoomTo(view.zoom * 1.25));
+  $('zoomOut').addEventListener('click', () => zoomTo(view.zoom / 1.25));
+  $('fit').addEventListener('click', () => fitWindow());
+  $('zoomFit').addEventListener('click', () => fitWindow());
+  $('zoomFitWidth').addEventListener('click', () => fitWidth());
+  dropdown(zoomLabel, $('zoomDropdown'));
+  $('zoomDropdown').addEventListener('click', (e) => {
+    const item = e.target instanceof Element ? e.target.closest('[data-zoom]') : null;
+    if (item) {
+      zoomTo(Number(item.getAttribute('data-zoom')) / 100);
+    }
+  });
+  dropdown(bgToggle, $('bgDropdown'));
+  $('bgDropdown').addEventListener('click', (e) => {
+    const item = e.target instanceof Element ? e.target.closest('[data-bg-mode]') : null;
+    if (item) {
+      setBackground(item.getAttribute('data-bg-mode') || 'auto');
+    }
   });
   lockToggle.addEventListener('click', () => {
     vscode.postMessage({ type: 'toggleLock' });
@@ -974,16 +1152,15 @@
     e.stopPropagation();
     setPresentationMode(false);
   });
-  mapToggle.addEventListener('click', () => {
-    view.showMap = !view.showMap;
-    syncMapUi();
-    persistNow();
-  });
+  mapToggle.addEventListener('click', toggleMinimap);
   settingsToggle.addEventListener('click', () => {
     settingsDrawer?.toggle();
   });
   findInput.addEventListener('input', () => runSearch(findInput.value, true));
   findInput.addEventListener('keydown', (e) => {
+    if (e.isComposing) {
+      return;
+    }
     if (e.key === 'Enter') {
       e.preventDefault();
       stepSearchMatch(e.shiftKey ? -1 : 1);
@@ -1004,13 +1181,9 @@
       return;
     }
     const rect = minimap.getBoundingClientRect();
-    const mw = rect.width || 176;
-    const mh = rect.height || 118;
-    const scale = Math.min(mw / natural.width, mh / natural.height);
-    const ox = (mw - natural.width * scale) / 2;
-    const oy = (mh - natural.height * scale) / 2;
-    const nx = (e.clientX - rect.left - ox) / scale;
-    const ny = (e.clientY - rect.top - oy) / scale;
+    const { scale, ox, oy } = minimapGeometry();
+    const nx = (e.clientX - rect.left - minimap.clientLeft - ox) / scale;
+    const ny = (e.clientY - rect.top - minimap.clientTop - oy) / scale;
     view.x = stage.clientWidth / 2 - nx * view.zoom;
     view.y = stage.clientHeight / 2 - ny * view.zoom;
     view.mode = 'manual';
@@ -1040,101 +1213,32 @@
   minimap.addEventListener('pointerup', endMinimapDrag);
   minimap.addEventListener('pointercancel', endMinimapDrag);
 
-  /** @param {boolean} [restoreFocus] */
-  function closeExportDropdown(restoreFocus = false) {
-    if (exportDropdown.hidden) return;
-    exportDropdown.hidden = true;
-    exportMenuBtn.setAttribute('aria-expanded', 'false');
-    if (restoreFocus) exportMenuBtn.focus();
-  }
-
-  const exportMenuItems = () =>
-    /** @type {HTMLButtonElement[]} */ (Array.from(exportDropdown.querySelectorAll('[role="menuitem"]')));
-
-  /** @param {boolean} [focusFirst] */
-  function openExportDropdown(focusFirst = false) {
-    exportDropdown.hidden = false;
-    exportMenuBtn.setAttribute('aria-expanded', 'true');
-    const r = exportMenuBtn.getBoundingClientRect();
-    const w = exportDropdown.offsetWidth || 220;
-    exportDropdown.style.left = `${Math.max(6, Math.min(r.left, window.innerWidth - w - 6))}px`;
-    exportDropdown.style.top = `${r.bottom + 6}px`;
-    if (focusFirst) exportMenuItems()[0]?.focus();
-  }
-
-  exportMenuBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (exportDropdown.hidden) openExportDropdown(e.detail === 0);
-    else closeExportDropdown();
-  });
-
-  exportMenuBtn.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      openExportDropdown(true);
-    }
-  });
-
-  // Roving focus inside the export menu (WAI-ARIA menu pattern): arrows, Home/End, Esc, Tab.
-  exportDropdown.addEventListener('keydown', (e) => {
-    const items = exportMenuItems();
-    const idx = items.indexOf(/** @type {HTMLButtonElement} */ (document.activeElement));
-    let next = -1;
-    if (e.key === 'ArrowDown') next = (idx + 1) % items.length;
-    else if (e.key === 'ArrowUp') next = (idx - 1 + items.length) % items.length;
-    else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = items.length - 1;
-    else if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      closeExportDropdown(true);
-      return;
-    } else if (e.key === 'Tab') {
-      closeExportDropdown();
-      return;
-    }
-    if (next >= 0) {
-      e.preventDefault();
-      items[next]?.focus();
-    }
-  });
-
-  window.addEventListener('click', (e) => {
-    if (!exportDropdown.hidden && !(e.target instanceof Element && e.target.closest('.toolbar-dropdown'))) {
-      closeExportDropdown();
-    }
-  });
+  dropdown(exportMenuBtn, exportDropdown);
 
   prevItem.addEventListener('click', () => vscode.postMessage({ type: 'navigate', delta: -1 }));
   nextItem.addEventListener('click', () => vscode.postMessage({ type: 'navigate', delta: 1 }));
   $('exportSvg').addEventListener('click', () => {
-    closeExportDropdown();
     exportSvg(false);
   });
   $('exportPng').addEventListener('click', () => {
-    closeExportDropdown();
     void exportPng(false);
   });
   $('exportPdf').addEventListener('click', () => {
-    closeExportDropdown();
     void exportPdf(false);
   });
   $('exportHtml')?.addEventListener('click', () => {
-    closeExportDropdown();
     const data = serializeSvg();
     if (data) {
       vscode.postMessage({ type: 'export', format: 'html', data });
     }
   });
   $('copySvg').addEventListener('click', () => {
-    closeExportDropdown();
     const data = serializeSvg();
     if (data) {
       vscode.postMessage({ type: 'copy', data });
     }
   });
   $('copyPng').addEventListener('click', () => {
-    closeExportDropdown();
     void copyPng();
   });
   aiStudioBtn?.addEventListener('click', () => {
@@ -1144,10 +1248,86 @@
     vscode.postMessage({ type: 'aiFixSyntax', errorHint: errorBox.textContent || '' });
   });
 
+  // ---- Command palette -----------------------------------------------------------------
+
+  /** Menu entries and toolbar buttons double as palette commands, so both always stay in step. */
+  function paletteItems() {
+    const iconOf = (/** @type {Element | null} */ el) => el?.querySelector('.dg-icon') ?? null;
+    const click = (/** @type {string} */ id) => () => $(id).click();
+    /** @param {string} group @param {string} id @param {string} label @param {string[]} [keys] */
+    const button = (group, id, label, keys) => ({ group, label, keys, iconFrom: iconOf($(id)), run: click(id) });
+    const items = [];
+    if (currentSvg) {
+      items.push(
+        button(L.groupView, 'zoomFit', L.fitTitle, ['F']),
+        button(L.groupView, 'zoomFitWidth', L.fitWidth, ['W']),
+        button(L.groupView, 'zoomIn', L.zoomIn, ['+']),
+        button(L.groupView, 'zoomOut', L.zoomOut, ['-']),
+        { group: L.groupView, label: L.resetZoom, keys: ['0'], iconFrom: iconOf($('findToggle')), run: () => zoomTo(1) },
+        { ...button(L.groupView, 'mapToggle', L.mapTitle.replace(/\s*\(m\)$/i, ''), ['M']), checked: view.showMap },
+        button(L.groupView, 'presentToggle', L.presentTitle.replace(/\s*\(p\)$/i, ''), ['P']),
+      );
+    }
+    for (const [mode, label] of [['auto', L.bgOptAuto], ['light', L.bgOptLight], ['dark', L.bgOptDark], ['grid', L.bgOptGrid]]) {
+      items.push({
+        group: L.groupView,
+        label: `${L.bgTitle}: ${label}`,
+        iconFrom: iconOf(bgToggle),
+        checked: view.bg === mode,
+        run: () => setBackground(mode),
+      });
+    }
+    if (currentSvg) {
+      items.push({ ...button(L.groupTools, 'findToggle', L.findPlaceholder.replace(/…$/, ''), ['/']), run: openFindBar });
+    }
+    if (!prevItem.hidden) {
+      items.push(
+        button(L.groupTools, 'prevItem', L.prevTitle.replace(/\s*\(\[\)$/, ''), ['[']),
+        button(L.groupTools, 'nextItem', L.nextTitle.replace(/\s*\(\]\)$/, ''), [']']),
+      );
+    }
+    items.push({ ...button(L.groupTools, 'lockToggle', L.lockTitle), checked: locked });
+    if (aiStudioBtn) {
+      items.push(button(L.groupTools, 'aiStudioBtn', L.aiTitle));
+    }
+    if (aiFixBtn && !aiFixBtn.hidden) {
+      items.push(button(L.groupTools, 'aiFixBtn', L.fixWithAi));
+    }
+    items.push(button(L.groupTools, 'settingsToggle', L.settingsTitle));
+    if (currentSvg) {
+      for (const id of ['exportSvg', 'exportPng', 'exportPdf', 'exportHtml', 'copySvg', 'copyPng']) {
+        items.push(button(L.exportMenu, id, $(id).querySelector('.btn-label')?.textContent || ''));
+      }
+      const nodeIcon = iconOf(emptyBox);
+      for (const node of getGraph()?.nodes.values() ?? []) {
+        if (node.label) {
+          items.push({
+            group: L.groupNodes,
+            label: node.label,
+            keywords: node.key,
+            iconFrom: nodeIcon,
+            run: () => {
+              if (!presentationMode) applyTrace(node.key);
+              centerViewportOnElement(node.el);
+            },
+          });
+        }
+      }
+    }
+    return items;
+  }
+
+  const palette = commandPalette({
+    getItems: paletteItems,
+    getText: () => ({ title: L.paletteTitle, placeholder: L.palettePlaceholder, empty: L.paletteEmpty }),
+    maxPerGroup: 200,
+  });
+  paletteBtn.addEventListener('click', () => palette.open());
+
   let pointerMovedDuringDrag = false;
   stage.addEventListener('click', (e) => {
     const target = /** @type {Element | null} */ (e.target instanceof Element ? e.target : null);
-    if (!target || target.closest('#findBar, #minimap, #presentHud, #walkthroughHud')) {
+    if (!target || pointerMovedDuringDrag || target.closest(HUD_SELECTOR)) {
       return;
     }
     if (e.ctrlKey || e.metaKey) {
@@ -1161,9 +1341,18 @@
       }
       return;
     }
-    if (presentationMode && !pointerMovedDuringDrag && currentSvg) {
+    if (!presentationMode && currentSvg) {
+      const key = nodeKeyAt(target);
+      if (key) {
+        applyTrace(key);
+      } else {
+        clearTrace();
+      }
+      return;
+    }
+    if (presentationMode && currentSvg) {
       const spotCandidate = target.closest(
-        'g.node, g.cluster, g.edgePath, g.actor, g.classGroup, g.statediagram-state, g.er.entityBox, g.elem, g[id^="elem_"], g[id^="flowchart-"], g[class*="node"]',
+        'g.node, g.cluster, g.edgePath, g.actor, g.classGroup, g.statediagram-state, g.er.entityBox, g.entity, g.elem, g[id^="elem_"], g[id^="flowchart-"], g[class*="node"]',
       );
       if (spotCandidate && currentSvg.contains(spotCandidate)) {
         const already = spotCandidate.classList.contains('drawnext-spotlight-target');
@@ -1180,7 +1369,7 @@
 
   stage.addEventListener('dblclick', (e) => {
     const target = /** @type {Element | null} */ (e.target instanceof Element ? e.target : null);
-    if (target && target.closest('#findBar, #minimap')) {
+    if (target && target.closest(HUD_SELECTOR)) {
       return;
     }
     let label = '';
@@ -1199,10 +1388,10 @@
     'wheel',
     (e) => {
       const target = /** @type {Element | null} */ (e.target instanceof Element ? e.target : null);
-      if (target && target.closest('#findBar')) {
+      e.preventDefault();
+      if (target && target.closest('.dg-float')) {
         return;
       }
-      e.preventDefault();
       const rect = stage.getBoundingClientRect();
       if (e.ctrlKey || e.metaKey) {
         zoomTo(view.zoom * Math.exp(-e.deltaY * 0.01), e.clientX - rect.left, e.clientY - rect.top, false);
@@ -1217,8 +1406,10 @@
   );
 
   /**
-   * Explicit pointer gesture state: `idle` | `panning`
-   * @type {{ phase: 'idle' } | { phase: 'panning', anchorX: number, anchorY: number }}
+   * Explicit pointer gesture state: `idle` -> `pressed` -> `panning`. The pointer is captured
+   * only once a press turns into a pan: capturing on press would retarget the following
+   * click / dblclick from the diagram node to the stage.
+   * @type {{ phase: 'idle' } | { phase: 'pressed' | 'panning', startX: number, startY: number, anchorX: number, anchorY: number }}
    */
   let pointerGesture = { phase: 'idle' };
 
@@ -1227,16 +1418,20 @@
       return;
     }
     const target = /** @type {Element | null} */ (e.target instanceof Element ? e.target : null);
-    if (target && target.closest('#findBar, #minimap, #presentHud, #walkthroughHud')) {
+    pointerMovedDuringDrag = false;
+    if (target && target.closest(HUD_SELECTOR)) {
       return;
     }
     if ((e.ctrlKey || e.metaKey) && target && target.closest('text, foreignObject, a')) {
       return;
     }
-    pointerMovedDuringDrag = false;
-    pointerGesture = { phase: 'panning', anchorX: e.clientX - view.x, anchorY: e.clientY - view.y };
-    stage.setPointerCapture(e.pointerId);
-    stage.classList.add('dragging');
+    pointerGesture = {
+      phase: 'pressed',
+      startX: e.clientX,
+      startY: e.clientY,
+      anchorX: e.clientX - view.x,
+      anchorY: e.clientY - view.y,
+    };
   });
   stage.addEventListener('pointermove', (e) => {
     if (laserActive || (presentationMode && e.shiftKey)) {
@@ -1247,16 +1442,25 @@
     } else if (!laserActive && !laserDot.hidden) {
       laserDot.hidden = true;
     }
+    if (pointerGesture.phase === 'pressed') {
+      if (e.buttons === 0) {
+        // Released outside the webview before the press became a pan.
+        pointerGesture = { phase: 'idle' };
+        return;
+      }
+      if (Math.hypot(e.clientX - pointerGesture.startX, e.clientY - pointerGesture.startY) <= 4) {
+        return;
+      }
+      pointerGesture = { ...pointerGesture, phase: 'panning' };
+      pointerMovedDuringDrag = true;
+      stage.setPointerCapture(e.pointerId);
+      stage.classList.add('dragging');
+    }
     if (pointerGesture.phase !== 'panning') {
       return;
     }
-    const nx = e.clientX - pointerGesture.anchorX;
-    const ny = e.clientY - pointerGesture.anchorY;
-    if (Math.hypot(nx - view.x, ny - view.y) > 4) {
-      pointerMovedDuringDrag = true;
-    }
-    view.x = nx;
-    view.y = ny;
+    view.x = e.clientX - pointerGesture.anchorX;
+    view.y = e.clientY - pointerGesture.anchorY;
     view.mode = 'manual';
     applyView(false);
   });
@@ -1265,18 +1469,17 @@
   });
   const endDrag = () => {
     if (pointerGesture.phase === 'panning') {
-      pointerGesture = { phase: 'idle' };
       stage.classList.remove('dragging');
       persistNow();
     }
+    pointerGesture = { phase: 'idle' };
   };
   stage.addEventListener('pointerup', endDrag);
   stage.addEventListener('pointercancel', endDrag);
 
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !exportDropdown.hidden) {
-      e.preventDefault();
-      closeExportDropdown(true);
+    // Menus, the palette and the drawer consume their own keys; shortcuts stay off behind the drawer.
+    if (e.defaultPrevented || e.isComposing || settingsDrawer?.isOpen()) {
       return;
     }
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'f') {
@@ -1287,6 +1490,11 @@
     if (e.key === 'Escape' && !findBar.hidden) {
       e.preventDefault();
       closeFindBar();
+      return;
+    }
+    if (e.key === 'Escape' && tracedKey) {
+      e.preventDefault();
+      clearTrace();
       return;
     }
     if (e.key === 'Escape' && walkthroughIdx >= 0) {
@@ -1316,7 +1524,10 @@
       applyWalkthroughStep(walkthroughIdx <= 0 ? walkthroughSteps.length - 1 : walkthroughIdx - 1);
       return;
     }
-    if (e.key === '/') {
+    if (e.key === '?') {
+      e.preventDefault();
+      palette.open();
+    } else if (e.key === '/') {
       e.preventDefault();
       openFindBar();
     } else if (e.key === 'p') {
@@ -1324,9 +1535,7 @@
     } else if (e.key === 'l' && presentationMode) {
       toggleLaser();
     } else if (e.key === 'm') {
-      view.showMap = !view.showMap;
-      syncMapUi();
-      persistNow();
+      toggleMinimap();
     } else if (e.key === '+' || e.key === '=') {
       zoomTo(view.zoom * 1.25);
     } else if (e.key === '-') {
@@ -1334,8 +1543,9 @@
     } else if (e.key === '0') {
       zoomTo(1);
     } else if (e.key === 'f') {
-      view.mode = 'auto_fit';
-      fit(true);
+      fitWindow();
+    } else if (e.key === 'w') {
+      fitWidth();
     } else if (e.key === '[') {
       vscode.postMessage({ type: 'navigate', delta: -1 });
     } else if (e.key === ']') {
@@ -1351,6 +1561,69 @@
     }
   });
   window.addEventListener('pagehide', persistNow);
+
+  // ---- Localization --------------------------------------------------------------------
+
+  /** Re-applies every localized label after a live language switch. */
+  function applyLabels() {
+    /** @type {Array<[string, string | undefined, string | undefined]>} id, text, tooltip */
+    const table = [
+      ['zoomOut', undefined, L.zoomOut],
+      ['zoomLabel', undefined, L.zoomLevel],
+      ['zoomIn', undefined, L.zoomIn],
+      ['zoomFit', L.fitTitle, undefined],
+      ['zoomFitWidth', L.fitWidth, undefined],
+      ['fit', L.fit, L.fitTitle],
+      ['bgToggle', undefined, L.bgTitle],
+      ['mapToggle', L.map, L.mapTitle],
+      ['findToggle', L.find, L.findTitle],
+      ['presentToggle', L.present, L.presentTitle],
+      ['exitPresentBtn', L.exitPresent, undefined],
+      ['laserToggleBtn', L.laser, undefined],
+      ['lockToggle', undefined, L.lockTitle],
+      ['exportMenuBtn', L.exportMenu, L.exportMenuTitle],
+      ['exportSvg', L.exportSvg, L.exportSvgTitle],
+      ['exportPng', L.exportPng, L.exportPngTitle],
+      ['exportPdf', L.exportPdf, L.exportPdfTitle],
+      ['exportHtml', L.exportHtml, L.exportHtmlTitle],
+      ['copySvg', L.copySvg, L.copySvgTitle],
+      ['copyPng', L.copyPng, L.copyPngTitle],
+      ['prevItem', undefined, L.prevTitle],
+      ['nextItem', undefined, L.nextTitle],
+      ['spinner', L.rendering, undefined],
+      ['paletteBtn', undefined, L.paletteTitle],
+      ['aiStudioBtn', undefined, L.aiTitle],
+      ['aiFixBtn', L.fixWithAi, undefined],
+      ['settingsToggle', undefined, L.settingsTitle],
+      ['findPrev', undefined, L.findPrev],
+      ['findNext', undefined, L.findNext],
+      ['findClose', undefined, L.findClose],
+      ['empty', L.empty, undefined],
+      ['traceSource', undefined, L.traceSource],
+      ['traceClear', undefined, L.traceClear],
+      ['traceDeep', L.traceDeep, L.traceDeepTitle],
+    ];
+    for (const [id, text, title] of table) {
+      setLabel($(id), text);
+      setTitle($(id), title);
+    }
+    findInput.placeholder = L.findPlaceholder;
+    findInput.setAttribute('aria-label', L.findPlaceholder);
+    const options = { auto: L.bgOptAuto, light: L.bgOptLight, dark: L.bgOptDark, grid: L.bgOptGrid };
+    for (const [mode, text] of Object.entries(options)) {
+      setLabel($('bgDropdown').querySelector(`[data-bg-mode="${mode}"]`), text);
+    }
+    const directions = { both: L.traceBoth, up: L.traceUp, down: L.traceDown };
+    for (const [direction, text] of Object.entries(directions)) {
+      setLabel(traceDirection.querySelector(`[data-direction="${direction}"]`), text);
+    }
+    updateWalkthroughHud();
+    syncBgUi();
+    syncLockUi();
+    if (tracedKey) {
+      applyTrace(tracedKey);
+    }
+  }
 
   // ---- Host messages -------------------------------------------------------------------
 
@@ -1399,57 +1672,8 @@
           persistNow();
         }
         if (msg.labels && typeof msg.labels === 'object') {
-          const L = msg.labels;
-          ds.labelLocked = L.locked;
-          ds.labelUnlocked = L.pin;
-          ds.bgAuto = L.bgAuto;
-          ds.bgLight = L.bgLight;
-          ds.bgDark = L.bgDark;
-          ds.bgGrid = L.bgGrid;
-          $('zoomOut').title = L.zoomOut;
-          zoomLabel.title = L.resetZoom;
-          $('zoomIn').title = L.zoomIn;
-          setLabel($('fit'), L.fit);
-          $('fit').title = L.fitTitle;
-          bgToggle.title = L.bgTitle;
-          setLabel(mapToggle, L.map);
-          mapToggle.title = L.mapTitle;
-          setLabel(findToggle, L.find);
-          findToggle.title = L.findTitle;
-          setLabel(presentToggle, L.present);
-          if (L.presentTitle) presentToggle.title = L.presentTitle;
-          setLabel(exitPresentBtn, L.exitPresent);
-          setLabel(laserToggleBtn, L.laser);
-          lockToggle.title = L.lockTitle;
-          setLabel(exportMenuBtn, L.exportMenu);
-          if (L.exportMenuTitle) exportMenuBtn.title = L.exportMenuTitle;
-          setLabel($('exportSvg'), L.exportSvg);
-          $('exportSvg').title = L.exportSvgTitle;
-          setLabel($('exportPng'), L.exportPng);
-          $('exportPng').title = L.exportPngTitle;
-          setLabel($('exportPdf'), L.exportPdf);
-          if (L.exportPdfTitle) $('exportPdf').title = L.exportPdfTitle;
-          setLabel(document.getElementById('exportHtml'), L.exportHtml);
-          if (L.exportHtmlTitle && $('exportHtml')) $('exportHtml').title = L.exportHtmlTitle;
-          setLabel($('copySvg'), L.copySvg);
-          $('copySvg').title = L.copySvgTitle;
-          setLabel($('copyPng'), L.copyPng);
-          $('copyPng').title = L.copyPngTitle;
-          prevItem.title = L.prevTitle;
-          nextItem.title = L.nextTitle;
-          setLabel(spinner, L.rendering);
-          settingsToggle.title = L.settingsTitle;
-          findInput.placeholder = L.findPlaceholder;
-          $('findPrev').title = L.findPrev;
-          $('findNext').title = L.findNext;
-          $('findClose').title = L.findClose;
-          setLabel(emptyBox, L.empty);
-          if (L.walkthroughHint) {
-            ds.walkthroughHint = L.walkthroughHint;
-            updateWalkthroughHud();
-          }
-          syncBgUi();
-          syncLockUi();
+          L = msg.labels;
+          applyLabels();
         }
         if (msg.settings) {
           settingsDrawer?.setState(msg.settings);
@@ -1479,7 +1703,7 @@
         if (needles.length === 0) {
           break;
         }
-        const candidatesEls = currentSvg.querySelectorAll('g.node, g.classGroup, g.elem, g[id^="elem_"], g.actor, a');
+        const candidatesEls = currentSvg.querySelectorAll('g.node, g.classGroup, g.statediagram-state, g.entity, g.elem, g[id^="elem_"], g.actor, a');
         let firstHit = null;
         for (const el of candidatesEls) {
           const txt = (el.textContent || '').trim().toLowerCase();
@@ -1498,18 +1722,14 @@
             if (!firstHit) firstHit = el;
           }
         }
-        if (firstHit && pointerGesture.phase === 'idle' && firstHit instanceof SVGGraphicsElement) {
-          try {
-            const bbox = firstHit.getBBox();
-            const cx = view.x + (bbox.x + bbox.width / 2) * view.zoom;
-            const cy = view.y + (bbox.y + bbox.height / 2) * view.zoom;
-            if (cx < 40 || cy < 40 || cx > stage.clientWidth - 40 || cy > stage.clientHeight - 40) {
-              view.x = stage.clientWidth / 2 - (bbox.x + bbox.width / 2) * view.zoom;
-              view.y = stage.clientHeight / 2 - (bbox.y + bbox.height / 2) * view.zoom;
-              applyView(true);
-            }
-          } catch {
-            // Ignore getBBox errors on hidden nodes
+        if (firstHit && pointerGesture.phase === 'idle') {
+          // Client rects include the node's own transform, which getBBox() ignores.
+          const hit = firstHit.getBoundingClientRect();
+          const area = stage.getBoundingClientRect();
+          const cx = hit.left + hit.width / 2 - area.left;
+          const cy = hit.top + hit.height / 2 - area.top;
+          if (cx < 40 || cy < 40 || cx > area.width - 40 || cy > area.height - 40) {
+            centerViewportOnElement(firstHit);
           }
         }
         break;

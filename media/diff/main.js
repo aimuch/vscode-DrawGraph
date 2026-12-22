@@ -20,6 +20,8 @@
     if (target) target.textContent = text;
     else el.textContent = text;
   };
+  // @ts-ignore injected by media/shared/ui.js
+  const { arrowNav } = window.DrawNextUi;
   const diffStage = $('diffStage');
   const sideView = $('sideView');
   const overlayView = $('overlayView');
@@ -123,6 +125,11 @@
     applyTransforms();
   }
 
+  const modeNav = arrowNav(/** @type {HTMLElement} */ (document.querySelector('.diffModes')), '[role="tab"]', {
+    selectedAttr: 'aria-selected',
+    activate: true,
+  });
+
   /** @param {'side' | 'swipe' | 'onion'} next */
   function setMode(next) {
     mode = next;
@@ -132,6 +139,7 @@
       btn.classList.toggle('active', btn.dataset.mode === next);
       btn.setAttribute('aria-selected', btn.dataset.mode === next ? 'true' : 'false');
     });
+    modeNav.sync();
     sideView.hidden = next !== 'side';
     overlayView.hidden = next === 'side';
     onionControls.hidden = next !== 'onion';
@@ -421,6 +429,24 @@
     { passive: false },
   );
 
+  window.addEventListener('keydown', (e) => {
+    const typing = e.target instanceof HTMLSelectElement || (e.target instanceof HTMLInputElement && e.target.type !== 'range');
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || typing) {
+      return;
+    }
+    if (e.key === '1') setMode('side');
+    else if (e.key === '2') setMode('swipe');
+    else if (e.key === '3') setMode('onion');
+    else if (e.key === '+' || e.key === '=') zoomTo(zoom * 1.25);
+    else if (e.key === '-') zoomTo(zoom / 1.25);
+    else if (e.key === '0') zoomTo(1);
+    else if (e.key === 'f') fitToStage();
+    else if (e.key === '[' && !fileQueueWrap.hidden) $('prevFileBtn').click();
+    else if (e.key === ']' && !fileQueueWrap.hidden) $('nextFileBtn').click();
+    else return;
+    e.preventDefault();
+  });
+
   window.addEventListener('resize', () => {
     if (viewportMode === 'auto_fit') {
       fitToStage();
@@ -437,9 +463,9 @@
       const modeBtns = document.querySelectorAll('.diffModes button');
       modeBtns.forEach((b) => {
         const btn = /** @type {HTMLButtonElement} */ (b);
-        if (btn.dataset.mode === 'side') setLabel(btn, L.side);
-        if (btn.dataset.mode === 'swipe') setLabel(btn, L.swipe);
-        if (btn.dataset.mode === 'onion') setLabel(btn, L.onion);
+        const text = L[/** @type {string} */ (btn.dataset.mode)];
+        setLabel(btn, text);
+        if (text) btn.title = btn.title.replace(/^.*(?= \(\d\)$)/, () => text);
       });
       if (L.zoomOut) $('zoomOutBtn').title = L.zoomOut;
       if (L.zoomReset) zoomResetBtn.title = L.zoomReset;

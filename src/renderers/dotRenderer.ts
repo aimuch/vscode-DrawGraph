@@ -706,7 +706,7 @@ export function renderDotToSvgOffline(source: string): string {
       const lx = src.x + src.w;
       const ly = src.y + src.h / 2;
       parts.push(
-        `<path class="edgePath" d="M ${lx} ${ly - 6} C ${lx + 34} ${ly - 24}, ${lx + 34} ${ly + 24}, ${lx} ${ly + 6}" fill="none" stroke="${escXml(stroke)}" stroke-width="1.4"${dash}${marker}/>`,
+        `<path class="edgePath" data-from="${escXml(e.from)}" data-to="${escXml(e.to)}" d="M ${lx} ${ly - 6} C ${lx + 34} ${ly - 24}, ${lx + 34} ${ly + 24}, ${lx} ${ly + 6}" fill="none" stroke="${escXml(stroke)}" stroke-width="1.4"${dash}${marker}/>`,
       );
       continue;
     }
@@ -735,7 +735,7 @@ export function renderDotToSvgOffline(source: string): string {
       dPath = `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`;
     }
 
-    parts.push(`<g class="edgePath"><path d="${dPath}" fill="none" stroke="${escXml(stroke)}" stroke-width="1.4"${dash}${marker}/>`);
+    parts.push(`<g class="edgePath" data-from="${escXml(e.from)}" data-to="${escXml(e.to)}"><path d="${dPath}" fill="none" stroke="${escXml(stroke)}" stroke-width="1.4"${dash}${marker}/>`);
     if (e.label) {
       const mx = (x1 + x2) / 2;
       const my = (y1 + y2) / 2;
