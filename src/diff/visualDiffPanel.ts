@@ -429,6 +429,12 @@ export class VisualDiffManager implements vscode.Disposable {
       opacity: t('Opacity'),
       pixelDiff: t('Highlight Changed Pixels'),
       emptyText: t('Empty / Not Present'),
+      changes: t('Changes'),
+      added: t('Added'),
+      removed: t('Removed'),
+      changed: t('Changed'),
+      content: t('Content changed'),
+      noChanges: t('Nodes and connections are the same.'),
       refPrefix: t('Base: {0}', ''),
     };
   }
@@ -719,12 +725,14 @@ export class VisualDiffManager implements vscode.Disposable {
       <button id="zoomInBtn" class="dg-btn dg-btn--outline dg-btn--sm dg-btn--icon" type="button" title="${tr('Zoom in')}" aria-label="${tr('Zoom in')}">${icon('zoomIn')}</button>
     </div>
     <button id="fitBtn" class="dg-btn dg-btn--ghost dg-btn--sm" type="button" title="${tr('Fit to window')} (F)">${icon('fit')}<span class="btn-label">${tr('Fit')}</span></button>
+    <button id="changesBtn" class="dg-btn dg-btn--outline dg-btn--sm" type="button" aria-pressed="false" aria-controls="changesPanel" title="${tr('Changed nodes and connections')} (C)" hidden>${icon('diagram', 14)}<span class="btn-label">${tr('Changes')}</span><span id="changesCount" class="dg-badge"></span></button>
     <div id="onionControls" hidden>
       <label class="opacityLabel"><span id="lblOpacity">${tr('Opacity')}</span> <input id="onionSlider" type="range" min="0" max="100" value="50"></label>
       <button id="pixelDiffBtn" class="dg-btn dg-btn--outline dg-btn--sm" type="button" aria-pressed="false">${icon('diff', 14)}<span class="btn-label">${tr('Highlight Changed Pixels')}</span></button>
       <span id="diffStats"></span>
     </div>
   </div>
+  <div id="diffMain">
   <div id="diffStage" data-mode="side">
     <div id="sideView">
       <div class="diffPane" id="paneBefore">
@@ -745,8 +753,11 @@ export class VisualDiffManager implements vscode.Disposable {
       </div>
     </div>
   </div>
-  ${needMermaid ? `<script nonce="${nonce}" src="${media('vendor', 'mermaid.min.js')}"></script>` : ''}
+  <aside id="changesPanel" aria-label="${tr('Changed nodes and connections')}" hidden><div id="changesList"></div></aside>
+  </div>
+  ${needMermaid ? `<script nonce="${nonce}" src="${media('shared', 'mermaidLoader.js')}"></script>` : ''}
   <script nonce="${nonce}" src="${media('shared', 'ui.js')}"></script>
+  <script nonce="${nonce}" src="${media('preview', 'graph.js')}"></script>
   <script nonce="${nonce}" src="${media('diff', 'main.js')}"></script>
 </body>
 </html>`;

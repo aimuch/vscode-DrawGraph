@@ -904,6 +904,224 @@ test('v0.3 language intelligence, converters, PDF/multi-page export, code-to-dia
   }
 });
 
+/** Runs `body` (with `doc` and `win`) in every webview page until one returns something truthy. */
+async function inWebview(what, body, timeout = 10000) {
+  return waitFor(
+    what,
+    async () => {
+      const targets = await (await fetch('http://127.0.0.1:9339/json')).json();
+      for (const t of targets.filter((x) => /vscode-webview/.test(x.url || '') && x.webSocketDebuggerUrl)) {
+        const value = await evalInTarget(
+          (cand) => cand.id === t.id,
+          `(() => {
+            const doc = document.querySelector('#active-frame')?.contentDocument || document;
+            const win = doc.defaultView;
+            ${body}
+          })()`,
+        );
+        if (value) return value;
+      }
+      return undefined;
+    },
+    timeout,
+  );
+}
+
+const editorPreview = async (uri) => {
+  const doc = await vscode.workspace.openTextDocument(uri);
+  await vscode.window.showTextDocument(doc, vscode.ViewColumn.One);
+  await vscode.commands.executeCommand('drawNext.preview.openToSide');
+  await waitFor(`${path.basename(uri.fsPath)} rendered`, () => previewOf(uri)?.status.state === 'rendered');
+  return doc;
+};
+
+test('Markdown preview draws Mermaid', async () => {
+  await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+  const doc = await vscode.workspace.openTextDocument(file('notes.md'));
+  await vscode.window.showTextDocument(doc, vscode.ViewColumn.One);
+  await vscode.commands.executeCommand('markdown.showPreviewToSide');
+  await inWebview('Mermaid block drawn', `return !!doc.querySelector('.drawnext-mermaid svg');`, 15000);
+  await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+});
+
+test('relation tracing reads Graphviz and older PlantUML output', async () => {
+  await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+  await editorPreview(file('flowchart.mmd'));
+  const read = (name) => {
+    const svg = fs.readFileSync(path.join(__dirname, '../fixtures/graphs', `${name}.svg`), 'utf8');
+    return inWebview(
+      `graph of ${name}`,
+      `if (!win.DrawNextGraph) return;
+       const svg = doc.importNode(new win.DOMParser().parseFromString(${JSON.stringify(svg)}, 'image/svg+xml').documentElement, true);
+       doc.body.append(svg);
+       const graph = win.DrawNextGraph.build(svg);
+       svg.remove();
+       const arrow = { forward: '->', back: '<-', both: '--' };
+       return { nodes: [...graph.nodes.keys()].sort(), links: graph.links.map((l) => l.from + arrow[l.direction] + l.to + (l.label ? ':' + l.label : '')).sort() };`,
+    );
+  };
+  const dot = await read('graphviz');
+  for (const link of ['A->B', 'B->C:yes', 'x y<-A', 'A->R', 'C--B', 'C--D', 'D->D', 'a->b->D', 'B->a->b']) {
+    assert.ok(dot.links.includes(link), `${link} in ${JSON.stringify(dot.links)}`);
+  }
+  assert.equal(dot.links.filter((l) => l === 'A->B').length, 2);
+  assert.deepEqual((await read('graphviz-undirected')).links, ['a--b', 'b--c']);
+  assert.deepEqual((await read('plantuml-2024-component')).links, ['User->web', 'web->db:sql']);
+  assert.deepEqual((await read('plantuml-2024-class')).links, ['A_1--C', 'A_1->B:uses', 'B--D', 'B<-C']);
+  const state = await read('plantuml-2024-state');
+  assert.ok(state.nodes.includes('Idle') && state.nodes.includes('Running'));
+  assert.ok(state.links.includes('Idle->Running:go'), JSON.stringify(state.links));
+  await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+});
+
+test('live refresh keeps up with typing, holds back syntax errors and skips unchanged text', async () => {
+  const uri = file('live.mmd');
+  fs.writeFileSync(uri.fsPath, 'flowchart LR\n  A --> B\n');
+  const cfg = vscode.workspace.getConfiguration('drawNext');
+  try {
+    const doc = await editorPreview(uri);
+    const status = () => previewOf(uri).status;
+    // The first edit teaches the preview how long this diagram takes.
+    await replaceAll(doc, 'flowchart LR\n  A --> B1\n');
+    await waitFor('first edit', () => status().count === 2, 5000);
+    for (let i = 0; i < 20; i++) {
+      await replaceAll(doc, `flowchart LR\n  A --> T${i}\n`);
+      await sleep(50);
+    }
+    assert.ok(status().count > 5, `updated ${status().count - 2} times while typing`);
+    await inWebview('last edit shown', `return doc.querySelector('#canvas svg, #stage svg')?.textContent.includes('T19');`);
+
+    // An error that is fixed right away never replaces the diagram or reaches the problem list.
+    let { count } = status();
+    await replaceAll(doc, 'flowchart LR\n  A --> ');
+    await sleep(120);
+    assert.equal(status().state, 'rendered');
+    await replaceAll(doc, 'flowchart LR\n  A --> Fixed\n');
+    await waitFor('fixed', () => status().count > count && status().state === 'rendered', 5000);
+    await sleep(600);
+    assert.equal(status().state, 'rendered');
+    assert.equal(vscode.languages.getDiagnostics(uri).length, 0);
+    await replaceAll(doc, 'flowchart LR\n  A --> ');
+    await waitFor('lasting error', () => status().state === 'error', 5000);
+    await replaceAll(doc, 'flowchart LR\n  A --> Fixed\n');
+    await waitFor('recovered', () => status().state === 'rendered', 5000);
+
+    // Unchanged text is not rendered again; a changed theme is.
+    await sleep(700);
+    ({ count } = status());
+    await replaceAll(doc, 'flowchart LR\n  A --> Fixed\n\n'.slice(0, -1));
+    await sleep(700);
+    assert.equal(status().count, count);
+    await cfg.update('mermaid.theme', 'forest', vscode.ConfigurationTarget.Global);
+    await waitFor('theme applied', () => status().count > count, 5000);
+
+    // Coming back to a hidden preview shows the kept result, and edits still work.
+    await sleep(700);
+    const before = status().count;
+    const cover = await vscode.workspace.openTextDocument(file('notes.md'));
+    await vscode.window.showTextDocument(cover, vscode.ViewColumn.Two);
+    await waitFor('preview hidden', () => previewOf(uri).phase === 'suspended');
+    await vscode.commands.executeCommand('workbench.action.previousEditorInGroup');
+    await waitFor('preview back', () => status().count > before && status().state === 'rendered', 5000);
+    await replaceAll(doc, 'flowchart LR\n  A --> AfterReveal\n');
+    await inWebview('edit after reveal', `return doc.querySelector('#canvas svg, #stage svg')?.textContent.includes('AfterReveal');`);
+
+    // A delay set by the user is kept.
+    await cfg.update('preview.debounce', 600, vscode.ConfigurationTarget.Global);
+    await sleep(300);
+    ({ count } = status());
+    await replaceAll(doc, 'flowchart LR\n  A --> Delayed\n');
+    await sleep(350);
+    assert.equal(status().count, count);
+    await waitFor('delayed edit', () => status().count > count, 5000);
+  } finally {
+    await cfg.update('mermaid.theme', undefined, vscode.ConfigurationTarget.Global);
+    await cfg.update('preview.debounce', undefined, vscode.ConfigurationTarget.Global);
+    await vscode.commands.executeCommand('workbench.action.files.revert');
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    fs.unlinkSync(uri.fsPath);
+  }
+});
+
+test('Visual Diff lists changed nodes and connections', async () => {
+  const write = (name, text) => {
+    fs.writeFileSync(file(name).fsPath, text);
+    return file(name);
+  };
+  const cases = [
+    ['mmd', 'flowchart TD\n A[Start] --> B[Old]\n B --> C\n', 'flowchart TD\n A[Start] --> B[New]\n B --> D\n'],
+    ['dot', 'digraph { A -> B; B [label="Old"]; B -> C }', 'digraph { A -> B; B [label="New"]; B -> D }'],
+  ];
+  const uris = [];
+  try {
+    for (const [ext, a, b] of cases) {
+      const pair = [write(`diff-a.${ext}`, a), write(`diff-b.${ext}`, b)];
+      uris.push(...pair);
+      await vscode.commands.executeCommand('drawNext.visualDiffFiles', ...pair);
+      const read = `const list = doc.querySelector('#changesList');
+         if (!list || !list.querySelector('button')) return;
+         return {
+           count: doc.querySelector('#changesCount').textContent,
+           items: [...list.querySelectorAll('button')].map((b) => b.dataset.change + ' ' + b.querySelector('span').textContent),
+           marks: doc.querySelectorAll('#canvasBefore .diff-removed').length + '/' + doc.querySelectorAll('#canvasAfter .diff-added').length,
+         };`;
+      const changes = await inWebview(`changes of ${ext}`, read, 15000);
+      assert.equal(changes.count, '5', JSON.stringify(changes));
+      assert.deepEqual([...changes.items].sort(), ['added D', 'added New → D', 'changed New', 'removed C', 'removed Old → C']);
+      assert.equal(changes.marks, '2/2');
+      // Choosing an entry marks the element in both views and centers it.
+      const active = await inWebview(
+        'entry selected',
+        `const btn = doc.querySelector('#changesList [data-change=added]:is(button)');
+         if (!btn) return;
+         btn.click();
+         const el = doc.querySelector('#canvasAfter .diff-active');
+         const r = el.getBoundingClientRect(), p = el.closest('.diffPane').getBoundingClientRect();
+         return { off: Math.hypot(r.x + r.width / 2 - p.x - p.width / 2, r.y + r.height / 2 - p.y - p.height / 2), twin: !!doc.querySelector('#overlayAfter .diff-active') };`,
+      );
+      assert.ok(active.off < 2 && active.twin, JSON.stringify(active));
+      // The swipe view cuts both versions at the divider, also after panning.
+      const split = await inWebview(
+        'swipe view',
+        `const btn = doc.querySelector('[data-mode=swipe]');
+         if (!btn) return;
+         btn.click();
+         const cut = (id) => {
+           const el = doc.querySelector(id);
+           const box = el.getBoundingClientRect();
+           const inset = win.getComputedStyle(el).clipPath;
+           return { inset, left: box.left, scale: box.width / el.offsetWidth, width: el.offsetWidth };
+         };
+         const after = cut('#overlayAfter');
+         const divider = doc.querySelector('#swipeDivider').getBoundingClientRect();
+         const px = parseFloat(after.inset.replace('inset(', '').split(' ')[3]);
+         return { off: Math.abs(after.left + px * after.scale - divider.left - divider.width / 2), before: cut('#overlayBefore').inset };`,
+      );
+      assert.ok(split.off < 1.5 && split.before.startsWith('inset('), JSON.stringify(split));
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    }
+  } finally {
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    uris.forEach((u) => fs.rmSync(u.fsPath, { force: true }));
+  }
+});
+
+test('Diagram Explorer follows added, changed and deleted files', async () => {
+  const uri = file('explorer-check.puml');
+  const entry = async () => (await api.diagnostics.diagramExplorer()).find((e) => e.label === 'explorer-check.puml');
+  const one = '@startuml\nA -> B\n@enduml\n';
+  try {
+    await api.diagnostics.diagramExplorer();
+    fs.writeFileSync(uri.fsPath, one);
+    await waitFor('added file listed', async () => entry(), 10000);
+    fs.writeFileSync(uri.fsPath, one + one + one);
+    await waitFor('changed file inspected again', async () => (await entry())?.childCount === 3, 10000);
+  } finally {
+    fs.rmSync(uri.fsPath, { force: true });
+  }
+  await waitFor('deleted file gone', async () => !(await entry()), 10000);
+});
+
 test('v0.4 DOT & WaveDrom previews, broken-link audit & rename sync, Draw.io->Mermaid/PlantUML, interactive HTML export, spec/infra generators, hover preview, and branch review work', async () => {
   await vscode.commands.executeCommand('workbench.action.closeAllEditors');
 
@@ -1087,9 +1305,14 @@ test('v0.5 AI Diagram Studio, Multi-Provider SSE Streaming, SecretStorage, Synta
     assert.equal(sawAuthHeader, 'Bearer sk-test-drawnext-v05');
 
     // An editor or preview still closing would be picked up as the target, and nothing new would open.
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
     await waitFor(
-      'previews of earlier tests closed',
-      () => api.diagnostics.previews().length === 0 && api.diagnostics.drawioEditors().length === 0,
+      'editors and previews of earlier tests closed',
+      () =>
+        !vscode.window.activeTextEditor &&
+        vscode.window.tabGroups.all.every((group) => group.tabs.length === 0) &&
+        api.diagnostics.previews().length === 0 &&
+        api.diagnostics.drawioEditors().length === 0,
       10000,
     );
 
@@ -1125,6 +1348,16 @@ test('v0.5 AI Diagram Studio, Multi-Provider SSE Streaming, SecretStorage, Synta
       mode: 'modify',
     });
     await waitFor('AI Diagram Studio webview ready', () => api.diagnostics.aiStudio().ready === true, 10000);
+    await inWebview(
+      'AI Diagram Studio draws Mermaid',
+      `const canvas = doc.querySelector('#previewCanvas');
+       if (!canvas) return;
+       if (canvas.querySelector('svg')) return canvas.textContent.includes('StudioNode');
+       if (!canvas.dataset.asked) {
+         canvas.dataset.asked = '1';
+         win.postMessage({ type: 'streamComplete', mode: 'generate', code: 'x', format: 'mermaid', preview: { renderKind: 'mermaid', payload: 'flowchart LR\\n A --> StudioNode' } }, '*');
+       }`,
+    );
     const machineIds = api.diagnostics.machines().map((m) => m.id);
     assert.ok(machineIds.includes('ai-studio'), 'ai-studio state machine registered in diagnostics.machines()');
     assert.ok(machineIds.includes('offline-pack'), 'offline-pack state machine registered in diagnostics.machines()');

@@ -344,7 +344,7 @@ body.vscode-dark[data-bg='grid'] #stage {
 }
 
 /* ---------- Relation tracing ---------- */
-#canvas :is(g.node, g.classGroup, g.statediagram-state, g.entity) {
+#canvas :is(g.node, g.classGroup, g.statediagram-state, g.entity, g[id^='elem_']) {
   cursor: pointer;
 }
 
@@ -352,7 +352,8 @@ body.vscode-dark[data-bg='grid'] #stage {
   opacity: 0.16;
 }
 
-#canvas :is(g.node, g.classGroup, g.statediagram-state, g.entity, g.edgePath, g.link, g.edgeLabel, .flowchart-link) {
+#canvas
+  :is(g.node, g.classGroup, g.statediagram-state, g.entity, g[id^='elem_'], g.edge, g.edgePath, g.link, g[id^='link_'], g.edgeLabel, .flowchart-link) {
   transition: opacity var(--dg-base) var(--dg-ease);
 }
 

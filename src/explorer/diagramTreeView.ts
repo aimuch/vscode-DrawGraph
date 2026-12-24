@@ -73,6 +73,8 @@ const SECONDARY_DIAGRAM_GLOB = '**/*.{drawio.svg,drawio.png,drawio.xml,dio.svg,d
 const WATCHER_GLOB = '**/*.{drawio,dio,mmd,mermaid,puml,plantuml,pu,iuml,wsd,dot,gv,wavedrom,d2,json,md,svg,png,xml}';
 const EXCLUDE_GLOB = '**/{node_modules,.git,dist,out,build,.vscode-test}/**';
 const SCAN_CONCURRENCY = 12;
+/** Per glob; Markdown shares the second one, and most Markdown files hold no diagram. */
+const MAX_FILES = 1000;
 
 function classifyDiagramUri(uri: vscode.Uri): ExplorerDiagramType | undefined {
   const lower = uri.path.toLowerCase();
@@ -107,9 +109,14 @@ export class DiagramExplorerProvider
   readonly dropMimeTypes: readonly string[] = [];
   private readonly emitter = new vscode.EventEmitter<DiagramTreeNode | undefined | void>();
   readonly onDidChangeTreeData = this.emitter.event;
+  private readonly scanEmitter = new vscode.EventEmitter<void>();
+  readonly onDidScan = this.scanEmitter.event;
   private readonly disposables: vscode.Disposable[] = [];
   private readonly lifecycle: StateMachine<ExplorerIndexPhase, ExplorerIndexEvent>;
   private cachedRoots: DiagramTreeNode[] | undefined;
+  /** Result per file (`undefined`: holds no diagram); an entry is dropped when its file changes. */
+  private readonly inspected = new Map<string, Promise<DiagramTreeNode | undefined>>();
+  private truncated = false;
   private inflightScan: Promise<DiagramTreeNode[]> | undefined;
   private debounceTimer: NodeJS.Timeout | undefined;
 
@@ -126,8 +133,11 @@ export class DiagramExplorerProvider
       if (this.lifecycle.state === 'disposed') {
         return;
       }
-      if (uri && !classifyDiagramUri(uri)) {
-        return;
+      if (uri) {
+        if (!classifyDiagramUri(uri)) {
+          return;
+        }
+        this.inspected.delete(uri.toString());
       }
       if (this.lifecycle.state === 'scanning' || this.lifecycle.state === 'scanning_dirty') {
         this.lifecycle.send('SCHEDULE_INVALIDATE', 'change arrived during scan');
@@ -168,8 +178,16 @@ export class DiagramExplorerProvider
       this.debounceTimer = undefined;
     }
     this.cachedRoots = undefined;
+    this.inspected.clear();
     this.lifecycle.send('FORCE_REFRESH');
     this.emitter.fire();
+  }
+
+  /** Tells the user when the workspace has more diagrams than the view lists. */
+  get notice(): string | undefined {
+    return this.truncated
+      ? t('Showing {0} diagram files. This workspace has more; the rest are not listed.', this.cachedRoots?.length ?? 0)
+      : undefined;
   }
 
   async snapshot(): Promise<Array<{ uri: string; label: string; type: string; childCount: number }>> {
@@ -394,16 +412,23 @@ export class DiagramExplorerProvider
 
   private async scanWorkspaceDiagrams(): Promise<DiagramTreeNode[]> {
     const [primaryUris, secondaryUris] = await Promise.all([
-      vscode.workspace.findFiles(PRIMARY_DIAGRAM_GLOB, EXCLUDE_GLOB, 400),
-      vscode.workspace.findFiles(SECONDARY_DIAGRAM_GLOB, EXCLUDE_GLOB, 250),
+      vscode.workspace.findFiles(PRIMARY_DIAGRAM_GLOB, EXCLUDE_GLOB, MAX_FILES + 1),
+      vscode.workspace.findFiles(SECONDARY_DIAGRAM_GLOB, EXCLUDE_GLOB, MAX_FILES + 1),
     ]);
+    const truncated = primaryUris.length > MAX_FILES || secondaryUris.length > MAX_FILES;
     const seen = new Set<string>();
     const uris: vscode.Uri[] = [];
-    for (const u of [...primaryUris, ...secondaryUris]) {
+    for (const u of [...primaryUris.slice(0, MAX_FILES), ...secondaryUris.slice(0, MAX_FILES)]) {
       const k = u.toString();
       if (!seen.has(k)) {
         seen.add(k);
         uris.push(u);
+      }
+    }
+
+    for (const key of this.inspected.keys()) {
+      if (!seen.has(key)) {
+        this.inspected.delete(key);
       }
     }
 
@@ -414,7 +439,13 @@ export class DiagramExplorerProvider
       Array.from({ length: workerCount }, async () => {
         while (cursor < uris.length && this.lifecycle.state !== 'disposed') {
           const idx = cursor++;
-          const node = await this.inspectSingleUri(uris[idx]);
+          const key = uris[idx].toString();
+          let inspection = this.inspected.get(key);
+          if (!inspection) {
+            inspection = this.inspectSingleUri(uris[idx]);
+            this.inspected.set(key, inspection);
+          }
+          const node = await inspection;
           if (node) {
             nodes.push(node);
           }
@@ -436,6 +467,8 @@ export class DiagramExplorerProvider
     }
 
     this.cachedRoots = nodes;
+    this.truncated = truncated;
+    this.scanEmitter.fire();
     this.lifecycle.send('SCAN_CLEAN', `count=${nodes.length}`);
     return nodes;
   }
@@ -447,6 +480,8 @@ export class DiagramExplorerProvider
     }
     this.lifecycle.send('DISPOSE');
     this.emitter.dispose();
+    this.scanEmitter.dispose();
+    this.inspected.clear();
     this.disposables.forEach((d) => d.dispose());
   }
 }

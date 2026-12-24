@@ -22,7 +22,11 @@ export type PreviewToHostMessage =
       height?: number;
       message?: string;
       line?: number;
+      /** How long the webview needed to render and show the diagram. */
+      renderMs?: number;
     }
+  /** Finished Mermaid markup, kept by the host because a hidden preview loses its page. */
+  | { type: 'snapshot'; rev: number; svg: string }
   | { type: 'toggleLock' }
   | { type: 'navigate'; delta: number }
   | { type: 'export'; format: 'svg' | 'png' | 'pdf' | 'html'; data: string; width?: number; height?: number }
@@ -42,7 +46,17 @@ export type PreviewToHostMessage =
 
 /** Discriminated union of all messages sent from the Extension Host to the Diagram Preview webview. */
 export type HostToPreviewMessage =
-  | { type: 'mermaid'; source: string; theme: string; look?: 'classic' | 'handDrawn' }
+  | {
+      type: 'mermaid';
+      source: string;
+      theme: string;
+      look?: 'classic' | 'handDrawn';
+      rev: number;
+      /** Refresh while typing: a syntax error is held back until typing pauses. */
+      live: boolean;
+      /** Earlier result for exactly this source, theme and look. */
+      svg?: string;
+    }
   | { type: 'svg'; svg: string; info: string; canNav: boolean }
   | {
       type: 'config';
@@ -57,7 +71,7 @@ export type HostToPreviewMessage =
   | { type: 'renderOffscreen'; requestId: number; source: string; theme: string; look?: 'classic' | 'handDrawn'; format: 'svg' | 'png' }
   | { type: 'loading' }
   | { type: 'empty' }
-  | { type: 'error'; message: string }
+  | { type: 'error'; message: string; live?: boolean }
   | { type: 'settingsState'; settings: SettingsSnapshot }
   | { type: 'toggleSettings'; open?: boolean; settings?: SettingsSnapshot }
   | { type: 'highlightCode'; candidates: string[] }

@@ -98,7 +98,7 @@ test('local mode without a jar reports a helpful error', async () => {
   await assert.rejects(r.render('@startuml\nA->B\n@enduml', { mode: 'local', server: '', jar: '', java: 'java', dot: '' }), /plantuml\.jar/);
 });
 
-test('local pipe worker reuses a warm process, caches results, and recovers after exit', async () => {
+test('local pipe worker reuses a warm process, caches results, renders pages, and recovers after exit', async () => {
   const mockJava = join(outdir, 'mock-java');
   const mockJar = join(outdir, 'fake-plantuml.jar');
   writeFileSync(mockJar, '');
@@ -106,6 +106,18 @@ test('local pipe worker reuses a warm process, caches results, and recovers afte
     mockJava,
     `#!${process.execPath}
 const args = process.argv.slice(2);
+if (!args.includes('-pipe')) {
+  // File mode: one numbered SVG per page next to the input.
+  const fs = require('node:fs');
+  const input = args[args.length - 1];
+  const pages = fs.readFileSync(input, 'utf8').split(/^newpage.*$/m);
+  pages.forEach((text, i) => {
+    const suffix = i === 0 ? '' : '_' + String(i).padStart(3, '0');
+    fs.writeFileSync(input.replace('.puml', suffix + '.svg'), '<svg data-run="' + process.pid + '">' + text.replace(/[^\\w-]/g, '_') + '</svg>');
+  });
+  process.exit(0);
+}
+const page = args.includes('-pipeimageindex') ? args[args.indexOf('-pipeimageindex') + 1] : '0';
 const delimIdx = args.indexOf('-pipedelimitor');
 const delim = delimIdx >= 0 ? args[delimIdx + 1] : '';
 let buf = '';
@@ -124,7 +136,7 @@ process.stdin.on('data', (chunk) => {
       process.exit(2);
     }
     const label = block.replace(/[^\\w-]/g, '_');
-    process.stdout.write('<?xml version="1.0"?><svg data-pid="' + process.pid + '" data-seq="' + count + '"><svg id="nested"/><text>' + label + '</text></svg>\\n' + delim + '\\n');
+    process.stdout.write('<?xml version="1.0"?><svg data-pid="' + process.pid + '" data-page="' + page + '" data-seq="' + count + '"><svg id="nested"/><text>' + label + '</text></svg>\\n' + delim + '\\n');
   }
 });
 `,
@@ -162,6 +174,39 @@ process.stdin.on('data', (chunk) => {
     assert.ok(pid3 && pid3 !== pid1, 'spawned a fresh worker after crash');
   } finally {
     r.dispose();
+  }
+
+  // A process started ahead of time serves the first render, without cancelling its own warm-up.
+  const warm = new PlantUmlRenderer();
+  try {
+    const opts = { mode: 'local', server: '', jar: mockJar, java: mockJava, dot: '' };
+    warm.prewarm(opts);
+    warm.prewarm(opts);
+    const first = await warm.render('@startuml\nA -> B\n@enduml', opts);
+    assert.match(first, /data-seq="2"/, 'rendered right after the single warm-up diagram');
+    assert.match(first, /A_-__B/);
+  } finally {
+    warm.dispose();
+  }
+
+  // One run renders every page; editing a page then keeps its own process.
+  const paged = new PlantUmlRenderer();
+  try {
+    const opts = { mode: 'local', server: '', jar: mockJar, java: mockJava, dot: '' };
+    const source = (last) => `@startuml my name\nfirst\nnewpage\nsecond\nnewpage title\n${last}\n@enduml`;
+    const second = await paged.render(source('third'), { ...opts, page: 1 });
+    const third = await paged.render(source('third'), { ...opts, page: 2 });
+    const run = (svg) => /data-run="(\d+)"/.exec(svg)?.[1];
+    assert.match(second, /second/);
+    assert.match(third, /third/);
+    assert.ok(run(second) && run(second) === run(third), 'both pages came from one run');
+    const editA = await paged.render(source('edit-a'), { ...opts, page: 1 });
+    const editB = await paged.render(source('edit-b'), { ...opts, page: 1 });
+    const pid = (svg) => /data-pid="(\d+)" data-page="1"/.exec(svg)?.[1];
+    assert.ok(pid(editA) && pid(editA) === pid(editB), 'edits of one page share a warm process');
+    assert.match(editB, /edit-b/);
+  } finally {
+    paged.dispose();
   }
 });
 

@@ -8,7 +8,13 @@ import { getLanguage, t } from '../l10n';
 import type { DiagramDiagnostics } from '../language/diagramFeatures';
 import { extractMermaidErrorLine } from '../language/symbols';
 import { countPages, pickBlock, splitDiagrams } from '../plantuml/encoder';
-import { CancelledError, extractPlantUmlError, PlantUmlRenderer, type WorkerPhase } from '../plantuml/renderer';
+import {
+  CancelledError,
+  extractPlantUmlError,
+  PlantUmlRenderer,
+  type PlantUmlOptions,
+  type WorkerPhase,
+} from '../plantuml/renderer';
 import type { HostToPreviewMessage, PreviewToHostMessage } from '../protocol/messages';
 import { renderD2Svg } from '../renderers/d2Renderer';
 import { renderDotSvg } from '../renderers/dotRenderer';
@@ -23,6 +29,7 @@ import { StateMachine, type MachineSnapshot, type TransitionRecord, type Transit
 import { config, decodeDataUri, getNonce, isDarkTheme, resolveAutoExportUri, saveBytes, withExtension } from '../util';
 import { extractWalkthroughSteps } from '../walkthrough/walkthroughCore';
 import { icon } from '../webviewIcons';
+import { RefreshPolicy } from './refreshPolicy';
 
 export type DiagramKind = 'mermaid' | 'plantuml' | 'dot' | 'wavedrom' | 'd2';
 
@@ -175,18 +182,49 @@ export interface RenderStatus {
 
 type OffscreenResult = { data?: string; width?: number; height?: number; error?: string };
 
+/** Larger results are rendered again instead of being kept in memory. */
+const MAX_SNAPSHOT_CHARS = 4 * 1024 * 1024;
+const PREWARM_DELAY_MS = 300;
+/** While typing, PlantUML's error picture only replaces the diagram once it has lasted this long. */
+const LIVE_ERROR_DELAY_MS = 400;
+
 let previewSeq = 0;
+
+function plantUmlOptions(uri: vscode.Uri): PlantUmlOptions {
+  const cfg = config();
+  return {
+    mode: cfg.get('plantuml.render', 'auto'),
+    server: cfg.get('plantuml.server', 'https://www.plantuml.com/plantuml'),
+    jar: cfg.get('plantuml.jar', ''),
+    java: cfg.get('plantuml.java', 'java'),
+    dot: cfg.get('plantuml.dot', ''),
+    baseDir: uri.scheme === 'file' ? path.dirname(uri.fsPath) : undefined,
+  };
+}
+
+/** The user's own refresh delay, or `undefined` to adapt to the diagram. */
+function fixedRefreshDelay(): number | undefined {
+  return config().get<number | null>('preview.debounce', null) ?? undefined;
+}
 
 /** A webview panel showing the live rendering of one Mermaid / PlantUML document. */
 class DiagramPreview {
   readonly lifecycle: StateMachine<PreviewPhase, PreviewEvent>;
-  readonly renderer: PlantUmlRenderer;
+  private readonly refresh = new RefreshPolicy();
   private readonly disposables: vscode.Disposable[] = [];
   private readonly pendingOffscreen = new Map<number, (res: OffscreenResult) => void>();
   private offscreenCounter = 0;
   private webviewReady = false;
   private updateTimer: NodeJS.Timeout | undefined;
   private lastBlockKey: string | undefined;
+  /** Counts renders, so late results of an older one can be told apart. */
+  private renderRev = 0;
+  private shownRev = 0;
+  /** Problem report of a live refresh, published once the webview really shows the error. */
+  private heldDiagnostic: (() => void) | undefined;
+  private showsSyntaxError = false;
+  private syntaxErrorTimer: NodeJS.Timeout | undefined;
+  private snapshot: { key: string; svg: string } | undefined;
   private selection: BlockSelectionState = { mode: 'cursor', line: undefined };
   private pageIndex = 0;
   uri: vscode.Uri;
@@ -203,6 +241,7 @@ class DiagramPreview {
     private readonly diagnostics: DiagramDiagnostics | undefined,
     onTransition: ((record: TransitionRecord<string, string>, machineId: string) => void) | undefined,
     private readonly onDispose: () => void,
+    public renderer = new PlantUmlRenderer(`preview-${previewSeq + 1}:plantuml`, onTransition),
   ) {
     const id = `preview:${++previewSeq}:${path.basename(uri.path)}`;
     this.uri = uri;
@@ -215,7 +254,6 @@ class DiagramPreview {
       settledStates: PREVIEW_SETTLED,
       onTransition,
     });
-    this.renderer = new PlantUmlRenderer(`${id}:plantuml`, onTransition);
 
     const media = vscode.Uri.joinPath(context.extensionUri, 'media');
     panel.webview.options = { enableScripts: true, localResourceRoots: [media] };
@@ -228,6 +266,7 @@ class DiagramPreview {
       panel.onDidChangeViewState((e) => {
         if (!e.webviewPanel.visible) {
           clearTimeout(this.updateTimer);
+          clearTimeout(this.syntaxErrorTimer);
           this.updateTimer = undefined;
           this.renderer.cancel();
           this.webviewReady = false;
@@ -382,6 +421,12 @@ class DiagramPreview {
     });
   }
 
+  /** Takes over a renderer whose Java process is already running. */
+  adoptRenderer(renderer: PlantUmlRenderer): void {
+    this.renderer.dispose();
+    this.renderer = renderer;
+  }
+
   retarget(newUri: vscode.Uri, newKind: DiagramKind, cursorLine?: number): void {
     const prevUri = this.uri;
     clearTimeout(this.updateTimer);
@@ -392,6 +437,12 @@ class DiagramPreview {
     }
     this.uri = newUri;
     this.lastBlockKey = undefined;
+    this.heldDiagnostic = undefined;
+    clearTimeout(this.syntaxErrorTimer);
+    this.showsSyntaxError = false;
+    this.snapshot = undefined;
+    this.shownRev = ++this.renderRev;
+    this.refresh.reset();
     this.selection = { mode: 'cursor', line: cursorLine };
     this.pageIndex = 0;
     this.status = { state: 'pending', count: 0 };
@@ -424,7 +475,7 @@ class DiagramPreview {
     this.scheduleUpdate(50);
   }
 
-  scheduleUpdate(delay = config().get<number>('preview.debounce', 400)) {
+  scheduleUpdate(delay?: number) {
     if (this.isDisposed) {
       return;
     }
@@ -433,12 +484,17 @@ class DiagramPreview {
       this.lifecycle.send('SUSPEND', 'edit while hidden');
       return;
     }
-    clearTimeout(this.updateTimer);
+    const fixedDelay = delay ?? fixedRefreshDelay();
+    const next = this.refresh.next(fixedDelay);
     this.lifecycle.send('SCHEDULE_UPDATE');
+    if (this.updateTimer && !next.restart) {
+      return;
+    }
+    clearTimeout(this.updateTimer);
     this.updateTimer = setTimeout(() => {
       this.updateTimer = undefined;
-      void this.update();
-    }, delay);
+      void this.update(false, false, !next.restart);
+    }, next.delay);
   }
 
   requestSilentExport(format: 'svg' | 'png' | 'pdf'): void {
@@ -472,7 +528,13 @@ class DiagramPreview {
     return this.selection.mode === 'cursor' ? this.selection.line : undefined;
   }
 
-  async update(force = false, bypassCache = false) {
+  /** Settings or the color theme changed. Mermaid's cache key already covers everything it uses. */
+  refreshAppearance(bypassCache: boolean): void {
+    void this.update(this.kind !== 'mermaid', bypassCache);
+  }
+
+  /** @param live more edits are expected, so errors are held back for a moment */
+  async update(force = false, bypassCache = false, live = false) {
     if (this.isDisposed || !this.panel.visible) {
       return;
     }
@@ -488,15 +550,30 @@ class DiagramPreview {
     }
     const text = document.getText();
     this.post({ type: 'walkthrough', steps: extractWalkthroughSteps(text) });
+    const rev = this.renderRev + 1;
     if (this.kind === 'mermaid') {
+      const theme = mermaidTheme();
+      const look = mermaidLook();
+      const key = `${theme}\0${look}\0${text}`;
+      if (!force && key === this.lastBlockKey) {
+        if (this.lifecycle.state === 'debouncing') {
+          this.lifecycle.send('RENDER_OK', 'unchanged');
+        }
+        return;
+      }
+      this.lastBlockKey = key;
+      this.renderRev = rev;
       this.lifecycle.send('START_RENDER');
-      this.post({ type: 'mermaid', source: text, theme: mermaidTheme(), look: mermaidLook() });
+      this.refresh.renderStarted();
+      const svg = force && this.snapshot?.key === key ? this.snapshot.svg : undefined;
+      this.post({ type: 'mermaid', source: text, theme, look, rev, live, svg });
       return;
     }
 
     if (this.kind === 'dot' || this.kind === 'wavedrom' || this.kind === 'd2') {
       if (!text.trim()) {
         this.lastBlockKey = undefined;
+        this.renderRev = this.shownRev = rev;
         this.diagnostics?.clear(this.uri);
         this.lifecycle.send('RENDER_EMPTY');
         this.post({ type: 'empty' });
@@ -509,8 +586,11 @@ class DiagramPreview {
         return;
       }
       this.lastBlockKey = text;
+      this.renderRev = rev;
       this.lifecycle.send('START_RENDER');
       this.post({ type: 'loading' });
+      this.refresh.renderStarted();
+      const startedAt = performance.now();
       try {
         const svg =
           this.kind === 'dot'
@@ -518,15 +598,21 @@ class DiagramPreview {
             : this.kind === 'd2'
               ? await renderD2Svg(text, config().get('d2.path', ''), vscode.workspace.isTrusted, { dark: isDarkTheme() })
               : renderWaveDromToSvg(text);
+        this.refresh.renderFinished(performance.now() - startedAt);
+        if (!this.claimResult(rev)) {
+          return;
+        }
         this.diagnostics?.clear(this.uri);
         this.post({ type: 'svg', svg, info: '', canNav: false });
       } catch (err) {
+        if (!this.claimResult(rev)) {
+          return;
+        }
         this.lastBlockKey = undefined;
         const msg = (err as Error).message;
         const lineMatch = /line\s+(\d+)/i.exec(msg);
-        this.diagnostics?.setError(document, lineMatch ? Math.max(0, parseInt(lineMatch[1], 10) - 1) : 0, msg);
-        this.lifecycle.send('RENDER_ERROR');
-        this.post({ type: 'error', message: msg });
+        const line = lineMatch ? Math.max(0, parseInt(lineMatch[1], 10) - 1) : 0;
+        this.reportError(msg, live, () => this.diagnostics?.setError(document, line, msg));
       }
       return;
     }
@@ -538,6 +624,7 @@ class DiagramPreview {
         : pickBlock(blocks, this.currentCursorLine());
     if (!block) {
       this.lastBlockKey = undefined;
+      this.renderRev = this.shownRev = rev;
       this.diagnostics?.clear(this.uri);
       this.lifecycle.send('RENDER_EMPTY');
       this.post({ type: 'empty' });
@@ -556,42 +643,77 @@ class DiagramPreview {
       return;
     }
     this.lastBlockKey = blockKey;
+    this.renderRev = rev;
 
-    const cfg = config();
+    const options = plantUmlOptions(document.uri);
     this.lifecycle.send('START_RENDER');
     this.post({ type: 'loading' });
+    this.refresh.renderStarted();
+    const startedAt = performance.now();
     try {
-      const svg = await this.renderer.render(block.source, {
-        mode: cfg.get('plantuml.render', 'auto'),
-        server: cfg.get('plantuml.server', 'https://www.plantuml.com/plantuml'),
-        jar: cfg.get('plantuml.jar', ''),
-        java: cfg.get('plantuml.java', 'java'),
-        dot: cfg.get('plantuml.dot', ''),
-        baseDir: document.uri.scheme === 'file' ? path.dirname(document.uri.fsPath) : undefined,
-        page: this.pageIndex,
-        noCache: bypassCache,
-      });
-
-      const syntaxErr = extractPlantUmlError(svg);
-      if (syntaxErr) {
-        this.diagnostics?.setError(document, block.startLine + syntaxErr.line - 1, syntaxErr.message);
+      const svg = await this.renderer.render(block.source, { ...options, page: this.pageIndex, noCache: bypassCache });
+      if (PlantUmlRenderer.isLocal(options)) {
+        this.refresh.renderFinished(performance.now() - startedAt);
       } else {
-        this.diagnostics?.clear(this.uri);
+        // Never send a request per keystroke to a server.
+        this.refresh.reset();
+      }
+      if (!this.claimResult(rev)) {
+        return;
       }
 
+      const syntaxErr = extractPlantUmlError(svg);
       const blockLabel = blocks.length > 1 ? `${blockIdx + 1} / ${blocks.length}` : '';
       const pageLabel = totalPages > 1 ? t('Page {0}/{1}', this.pageIndex + 1, totalPages) : '';
       const info = [blockLabel, pageLabel].filter(Boolean).join(' · ');
-      this.post({ type: 'svg', svg, info, canNav: blocks.length > 1 || totalPages > 1 });
+      const show = () => {
+        this.showsSyntaxError = syntaxErr !== undefined;
+        if (syntaxErr) {
+          this.diagnostics?.setError(document, block.startLine + syntaxErr.line - 1, syntaxErr.message);
+        } else {
+          this.diagnostics?.clear(this.uri);
+        }
+        this.post({ type: 'svg', svg, info, canNav: blocks.length > 1 || totalPages > 1 });
+      };
+      if (live && syntaxErr && !this.showsSyntaxError) {
+        this.syntaxErrorTimer = setTimeout(show, LIVE_ERROR_DELAY_MS);
+      } else {
+        show();
+      }
     } catch (err) {
       if (err instanceof CancelledError) {
-        this.lifecycle.send('RENDER_CANCELLED');
+        if (rev === this.renderRev) {
+          this.lifecycle.send('RENDER_CANCELLED');
+        }
+        return;
+      }
+      if (!this.claimResult(rev)) {
         return;
       }
       this.lastBlockKey = undefined;
-      this.lifecycle.send('RENDER_ERROR');
-      this.post({ type: 'error', message: (err as Error).message });
+      this.reportError((err as Error).message, live);
     }
+  }
+
+  /** `false` when a newer render has already been shown. */
+  private claimResult(rev: number): boolean {
+    if (rev < this.shownRev) {
+      return false;
+    }
+    this.shownRev = rev;
+    this.heldDiagnostic = undefined;
+    clearTimeout(this.syntaxErrorTimer);
+    return true;
+  }
+
+  private reportError(message: string, live: boolean, publish?: () => void): void {
+    if (live) {
+      this.heldDiagnostic = publish;
+    } else {
+      publish?.();
+      this.lifecycle.send('RENDER_ERROR');
+    }
+    this.post({ type: 'error', message, live });
   }
 
   private async navigate(delta: number) {
@@ -692,6 +814,18 @@ class DiagramPreview {
           error: msg.message,
           count: this.status.count + 1,
         };
+        if (this.kind === 'mermaid') {
+          if (msg.renderMs !== undefined) {
+            this.refresh.renderFinished(msg.renderMs);
+          }
+          if (msg.state === 'error') {
+            this.lastBlockKey = undefined;
+          }
+        }
+        if (msg.state === 'error') {
+          this.heldDiagnostic?.();
+          this.heldDiagnostic = undefined;
+        }
         if (msg.state === 'rendered') {
           this.lifecycle.send('RENDER_OK');
         } else if (msg.state === 'empty') {
@@ -709,6 +843,11 @@ class DiagramPreview {
         }
         break;
       }
+      case 'snapshot':
+        if (msg.rev === this.renderRev && this.lastBlockKey !== undefined && msg.svg.length <= MAX_SNAPSHOT_CHARS) {
+          this.snapshot = { key: this.lastBlockKey, svg: msg.svg };
+        }
+        break;
       case 'ready':
         this.webviewReady = true;
         await this.update(true, false);
@@ -825,7 +964,7 @@ class DiagramPreview {
       `script-src 'nonce-${nonce}'`,
     ].join('; ');
     const tr = (s: string) => escapeAttr(t(s));
-    const mermaidScript = this.kind === 'mermaid' ? `<script nonce="${nonce}" src="${media('vendor', 'mermaid.min.js')}"></script>` : '';
+    const mermaidScript = this.kind === 'mermaid' ? `<script nonce="${nonce}" src="${media('shared', 'mermaidLoader.js')}"></script>` : '';
     return /* html */ `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -961,6 +1100,7 @@ class DiagramPreview {
       return;
     }
     clearTimeout(this.updateTimer);
+    clearTimeout(this.syntaxErrorTimer);
     this.updateTimer = undefined;
     this.webviewReady = false;
     this.diagnostics?.releasePreviewAuthority(this.uri);
@@ -1032,6 +1172,9 @@ export class PreviewManager implements vscode.WebviewPanelSerializer {
   static readonly viewType = 'drawNext.preview';
   private readonly previews = new Map<string, DiagramPreview>();
   private readonly sharedExporter: PlantUmlRenderer;
+  /** Started when a PlantUML file is opened, handed to the first preview that needs it. */
+  private warmRenderer: PlantUmlRenderer | undefined;
+  private prewarmTimer: NodeJS.Timeout | undefined;
   private readonly workerLifecycle: StateMachine<OffscreenWorkerPhase, OffscreenWorkerEvent>;
   private workerPanel: vscode.WebviewPanel | undefined;
   private workerReady: Promise<void> | undefined;
@@ -1063,6 +1206,7 @@ export class PreviewManager implements vscode.WebviewPanelSerializer {
         this.previews.get(e.textEditor.document.uri.toString())?.setCursorLine(e.selections[0].active.line);
       }),
       vscode.window.onDidChangeActiveTextEditor((editor) => {
+        this.schedulePrewarm(editor);
         if (!editor || !config().get<boolean>('preview.followActiveEditor', true)) {
           return;
         }
@@ -1083,12 +1227,12 @@ export class PreviewManager implements vscode.WebviewPanelSerializer {
         if (e.affectsConfiguration('drawNext')) {
           this.previews.forEach((p) => {
             p.pushConfig();
-            void p.update(true, true);
+            p.refreshAppearance(true);
           });
         }
       }),
       vscode.window.onDidChangeActiveColorTheme(() => {
-        this.previews.forEach((p) => void p.update(true, false));
+        this.previews.forEach((p) => p.refreshAppearance(false));
       }),
       onDidChangeAiApiKey(() => {
         this.previews.forEach((p) => p.pushSettingsState());
@@ -1100,10 +1244,46 @@ export class PreviewManager implements vscode.WebviewPanelSerializer {
         dispose: () => {
           this.disposeWorkerPanel(true);
           this.sharedExporter.dispose();
+          clearTimeout(this.prewarmTimer);
+          this.warmRenderer?.dispose();
           this.previews.forEach((p) => p.dispose());
         },
       },
     );
+    this.schedulePrewarm(vscode.window.activeTextEditor);
+  }
+
+  /** Waits a moment so that switching through files does not start one Java process per folder. */
+  private schedulePrewarm(editor: vscode.TextEditor | undefined): void {
+    clearTimeout(this.prewarmTimer);
+    if (editor && diagramKind(editor.document) === 'plantuml') {
+      this.prewarmTimer = setTimeout(() => this.prewarmPlantUml(editor.document), PREWARM_DELAY_MS);
+    }
+  }
+
+  /** Starts Java for local PlantUML before the preview opens, so the first render skips the cold start. */
+  private prewarmPlantUml(document: vscode.TextDocument): void {
+    if (
+      !vscode.workspace.isTrusted ||
+      !config().get<boolean>('plantuml.prewarm', true) ||
+      [...this.previews.values()].some((p) => p.kind === 'plantuml')
+    ) {
+      return;
+    }
+    const options = plantUmlOptions(document.uri);
+    if (PlantUmlRenderer.isLocal(options) && options.jar.trim()) {
+      this.warmRenderer ??= new PlantUmlRenderer('plantuml-prewarmed', this.onTransition);
+      this.warmRenderer.prewarm(options);
+    }
+  }
+
+  private takeWarmRenderer(kind: DiagramKind): PlantUmlRenderer | undefined {
+    if (kind !== 'plantuml') {
+      return undefined;
+    }
+    const renderer = this.warmRenderer;
+    this.warmRenderer = undefined;
+    return renderer;
   }
 
   broadcastSettingsState(): void {
@@ -1123,6 +1303,10 @@ export class PreviewManager implements vscode.WebviewPanelSerializer {
 
   private retargetPreview(preview: DiagramPreview, newUri: vscode.Uri, kind: DiagramKind, cursorLine?: number): void {
     this.previews.delete(preview.uri.toString());
+    const warm = preview.kind === 'plantuml' ? undefined : this.takeWarmRenderer(kind);
+    if (warm) {
+      preview.adoptRenderer(warm);
+    }
     preview.retarget(newUri, kind, cursorLine);
     this.previews.set(newUri.toString(), preview);
   }
@@ -1192,15 +1376,7 @@ export class PreviewManager implements vscode.WebviewPanelSerializer {
   }
 
   async renderPlantUmlBytes(source: string, format: 'svg' | 'png' | 'pdf', baseDir?: string): Promise<Uint8Array> {
-    const cfg = config();
-    const opts = {
-      mode: cfg.get<'auto' | 'local' | 'server'>('plantuml.render', 'auto'),
-      server: cfg.get('plantuml.server', 'https://www.plantuml.com/plantuml'),
-      jar: cfg.get('plantuml.jar', ''),
-      java: cfg.get('plantuml.java', 'java'),
-      dot: cfg.get('plantuml.dot', ''),
-      baseDir,
-    };
+    const opts = { ...plantUmlOptions(vscode.Uri.parse('untitled:export')), baseDir };
     if (format === 'svg') {
       let svg = await this.sharedExporter.render(source, opts);
       if (!/<!--\s*SRC=\[/.test(svg)) {
@@ -1323,7 +1499,7 @@ export class PreviewManager implements vscode.WebviewPanelSerializer {
       );
       this.workerPanel = panel;
       const nonce = getNonce();
-      const mermaidUri = panel.webview.asWebviewUri(vscode.Uri.joinPath(media, 'vendor', 'mermaid.min.js'));
+      const mermaidUri = panel.webview.asWebviewUri(vscode.Uri.joinPath(media, 'vendor', 'mermaid.js'));
       const pngScale = Math.max(1, config().get<number>('preview.pngScale', 2));
 
       this.workerReady = new Promise<void>((resolveReady) => {
@@ -1356,9 +1532,9 @@ export class PreviewManager implements vscode.WebviewPanelSerializer {
       panel.webview.html = /* html */ `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="${csp}"></head>
 <body>
-<script nonce="${nonce}" src="${mermaidUri}"></script>
 <script nonce="${nonce}">
 (function () {
+  let mermaid;
   const vscode = acquireVsCodeApi();
   let seq = 0;
   let lastTheme = '';
@@ -1402,9 +1578,10 @@ export class PreviewManager implements vscode.WebviewPanelSerializer {
       try {
         let svgMarkup = msg.source;
         if (msg.jobKind !== 'svg_raster') {
+          mermaid = mermaid || (await import('${mermaidUri}')).default;
           const renderKey = (msg.theme || 'default') + ':' + (msg.look === 'handDrawn' ? 'handDrawn' : 'classic');
           if (renderKey !== lastTheme) {
-            window.mermaid.initialize({
+            mermaid.initialize({
               startOnLoad: false,
               theme: msg.theme || 'default',
               look: msg.look === 'handDrawn' ? 'handDrawn' : 'classic',
@@ -1415,7 +1592,7 @@ export class PreviewManager implements vscode.WebviewPanelSerializer {
             lastTheme = renderKey;
           }
           const id = 'dg-worker-' + (++seq);
-          const out = await window.mermaid.render(id, msg.source);
+          const out = await mermaid.render(id, msg.source);
           document.getElementById('d' + id)?.remove();
           svgMarkup = out.svg;
         }
@@ -1648,7 +1825,7 @@ export class PreviewManager implements vscode.WebviewPanelSerializer {
       if (this.previews.get(preview.uri.toString()) === preview) {
         this.previews.delete(preview.uri.toString());
       }
-    });
+    }, this.takeWarmRenderer(kind));
     this.previews.set(uri.toString(), preview);
     return preview;
   }

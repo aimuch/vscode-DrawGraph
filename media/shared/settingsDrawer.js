@@ -216,7 +216,7 @@
       if (key === 'preview.pngScale') {
         next = Number(value);
       } else if (key === 'preview.debounce') {
-        next = Math.max(0, Math.round(Number(value) || 0));
+        next = value === '' ? null : Math.max(0, Math.round(Number(value) || 0));
       }
       if (key === 'language') {
         state.language = next;
@@ -767,7 +767,7 @@
           h(
             'div',
             { className: 'settingsGrid' },
-            buildField(tr('lblDebounce'), buildTextInput('preview.debounce', String(state.preview.debounce ?? 400), '400', false)),
+            buildField(tr('lblDebounce'), buildTextInput('preview.debounce', String(state.preview.debounce ?? ''), tr('phDebounce'), false)),
           ),
         ),
       );

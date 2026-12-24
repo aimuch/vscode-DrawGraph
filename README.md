@@ -55,7 +55,7 @@ code --install-extension drawnext-0.6.0.vsix
 - **按需离线引擎包（Offline Pack）与多页/PDF 导出**：支持在设置抽屉中一键下载或导入本地 `.war` / `.zip` 离线引擎包（`drawNext.drawio.offlineMode`），完全断网也能流畅编辑；支持直接导出零依赖矢量尺寸对齐的 **PDF**（`DrawNext: 将 Draw.io 图表导出为 PDF`）以及多页 `<diagram>` 批量导出（`DrawNext: 批量导出 Draw.io 所有页面…`）。
 
 ### Git 图表视觉对比（Visual Diagram Diff）与代码反向建模
-- **Git 视觉对比与分支级批量审阅（`DrawNext: 与 Git HEAD 进行图表视觉对比` / `分支级批量图表视觉审阅…`）**：在源代码管理（SCM）右键图表文件或通过侧边栏「工作区图表」顶部的分支对比按钮，即可对比 `HEAD`、`HEAD~1` 或任意分支（如 `main`），支持**分支修改队列逐张审阅**、**多页 Draw.io 页签切换与联合坐标对齐**、**并排同步光标缩放平移（Side-by-Side）**、**拉帘滑动对比（Swipe）**以及**半透明叠影 + 像素级差异高亮（Onion / Pixel Diff）**。
+- **Git 视觉对比与分支级批量审阅（`DrawNext: 与 Git HEAD 进行图表视觉对比` / `分支级批量图表视觉审阅…`）**：在源代码管理（SCM）右键图表文件或通过侧边栏「工作区图表」顶部的分支对比按钮，即可对比 `HEAD`、`HEAD~1` 或任意分支（如 `main`），支持**分支修改队列逐张审阅**、**多页 Draw.io 页签切换与联合坐标对齐**、**并排同步光标缩放平移（Side-by-Side）**、**拉帘滑动对比（Swipe）**以及**半透明叠影 + 像素级差异高亮（Onion / Pixel Diff）**。工具栏「改动」（或按 `C`）会列出新增、删除和修改的节点与连线，点击即可在图中定位。
 - **架构防腐化：死链巡检、文件重命名同步与实时代码光标/断点联动**：自动检测图表中失效的本地文件路径并在「问题」面板提供一键修复（也可执行 `DrawNext: 巡检工作区图表失效代码链接`）；重命名或移动源码文件时自动同步更新图表引用路径；在阅读源码或单步调试暂停时，已打开的图表预览自动联动高亮对应的架构节点。
 - **全场景工程反向建模（代码 / SQL / JSON / OpenAPI / Protobuf / Prisma / Docker Compose / GitHub Actions）**：支持从源码生成类图与模块依赖图，从 `.sql` / `.json` 生成 ER 图或思维导图，从 `openapi.yaml` / `.proto` / `schema.prisma` 生成接口与数据关系图，以及从 `docker-compose.yml` / `.github/workflows/*.yml` 生成容器部署拓扑与流水线依赖图。
 - **Draw.io 反向导出与单文件可交互 HTML 演示包**：支持将 `.drawio` 画布反向转换为 Mermaid 或 PlantUML 文本；支持一键导出**零外部依赖的单文件 `.html` 交互式演示包**（内置多页切换、滚轮缩放平移、鹰眼小地图、全文搜索与激光笔聚光灯模式）。
@@ -64,7 +64,7 @@ code --install-extension drawnext-0.6.0.vsix
 ### Mermaid 与 PlantUML 实时预览与编辑智能
 - 用 `Cmd/Ctrl+K V`、`Alt+D`（在侧边打开）或 `Cmd/Ctrl+Shift+V` 打开预览，也可以点击编辑器右上角按钮或图表上方的 **CodeLens 快捷操作**。
 - **单面板动态跟随与固定（Pin）**：预览窗口默认自动跟随当前切换到的 Mermaid / PlantUML 文件；点击工具栏「固定（Pin）」按钮可将其锁定到当前文件以便并排对比。
-- 边输入边刷新。语法错误时保留上一次成功渲染的图，并在编辑器对应行标出**红色波浪线诊断**（同步到「问题」面板）。
+- 边输入边刷新：渲染快的图随输入实时更新，慢的图在停顿后更新。语法错误时保留上一次成功渲染的图，并在编辑器对应行标出**红色波浪线诊断**（同步到「问题」面板）。
 - 支持缩放（工具栏、`Ctrl/Cmd+滚轮`、触控板双指缩放、`+` / `-` / `0` 键）、拖拽平移、适应窗口（`f` 键）、适应宽度（`w` 键），以及**背景切换**（自动 / 浅色 / 深色 / 透明棋盘格）。
 - **交互式缩略图导航（Minimap）与图内文本搜索**：点击工具栏「缩略图」（或按 `m` 键）开启鹰眼缩略图拖拽定位大图；按 `Cmd/Ctrl+F` 或 `/` 在预览图内实时搜索高亮节点文字并自动居中定位匹配项。
 - **节点关系追踪**：单击节点即可高亮与它相连的节点和连线，其余部分变暗；可切换「全部关系 / 上游 / 下游」，或展开「完整链路」查看间接依赖。支持 Mermaid 流程图、类图、状态图、ER 图，以及 PlantUML 类图、Graphviz DOT 和 D2。
@@ -129,7 +129,8 @@ code --install-extension drawnext-0.6.0.vsix
 | `drawNext.plantuml.jar` | `""` | 本地 `plantuml.jar` 路径 |
 | `drawNext.plantuml.java` | `java` | Java 可执行文件 |
 | `drawNext.plantuml.dot` | `""` | Graphviz `dot` 路径（可选） |
-| `drawNext.preview.debounce` | `400` | 编辑后多久刷新预览（毫秒） |
+| `drawNext.plantuml.prewarm` | `true` | 打开 PlantUML 文件时提前启动 Java，省去首次本地预览的启动等待（需设置 `plantuml.jar`） |
+| `drawNext.preview.debounce` | `null` | 编辑后多久刷新预览（毫秒）；留空则按图的渲染耗时自动调整 |
 | `drawNext.preview.followActiveEditor` | `true` | 复用未锁定的预览窗口自动跟随当前活动图表编辑器 |
 | `drawNext.preview.pngScale` | `2` | 导出或复制 PNG 时的缩放倍率（`1` / `2` / `3` / `4`） |
 | `drawNext.preview.pngTransparent` | `false` | 导出或复制 PNG 时使用透明背景 |
@@ -160,6 +161,12 @@ npm test
 
 ```bash
 npm run test:integration
+```
+
+性能基准同样在真实的 VS Code 中运行，约 2 分钟；传入另一个已构建的目录可以对比改动前后：
+
+```bash
+npm run bench
 ```
 
 打包为 `.vsix`：

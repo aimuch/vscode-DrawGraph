@@ -267,7 +267,10 @@ export function renderMxfileToPreviewSvg(rawXml: string, pageIndex = 0, override
     const stroke = c.style.strokeColor && c.style.strokeColor !== 'none' ? c.style.strokeColor : '#4b5563';
     const dash = c.style.dashed === '1' ? ' stroke-dasharray="5,4"' : '';
     const marker = c.style.endArrow === 'none' ? '' : ' marker-end="url(#dg-arrow)"';
+    const ends =
+      s && t ? ` data-from="${escapeXmlAttribute(s.id)}" data-to="${escapeXmlAttribute(t.id)}"` : '';
     svgParts.push(
+      `<g class="edge"${ends}>`,
       `<polyline points="${ptsAttr}" fill="none" stroke="${escapeXmlAttribute(stroke)}" stroke-width="1.6"${dash}${marker}/>`,
     );
     if (c.value) {
@@ -280,6 +283,7 @@ export function renderMxfileToPreviewSvg(rawXml: string, pageIndex = 0, override
         `<text x="${mx}" y="${my}" text-anchor="middle" fill="#374151" font-family="sans-serif" font-size="11">${escapeXmlAttribute(c.value)}</text>`,
       );
     }
+    svgParts.push('</g>');
   }
 
   for (const v of vertices) {
@@ -289,6 +293,7 @@ export function renderMxfileToPreviewSvg(rawXml: string, pageIndex = 0, override
     const hasStroke = v.style.strokeColor !== 'none';
     const fontColor = v.style.fontColor || '#111827';
     const shapeType = v.style.shape || '';
+    svgParts.push(`<g class="node" data-node-id="${escapeXmlAttribute(v.id)}">`);
 
     if ('ellipse' in v.style) {
       svgParts.push(
@@ -342,6 +347,7 @@ export function renderMxfileToPreviewSvg(rawXml: string, pageIndex = 0, override
         );
       });
     }
+    svgParts.push('</g>');
   }
 
   svgParts.push('</svg>');

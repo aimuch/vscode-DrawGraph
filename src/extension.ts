@@ -44,6 +44,9 @@ export function activate(context: vscode.ExtensionContext) {
     dragAndDropController: explorer,
     canSelectMany: false,
   });
+  explorer.onDidScan(() => {
+    treeView.message = explorer.notice;
+  });
 
   registerLiveCodeSync(context, (candidates) => {
     previews.highlightCodeTargets(candidates);

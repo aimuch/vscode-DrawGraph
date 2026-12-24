@@ -6,8 +6,8 @@
 (function () {
   // @ts-ignore injected by VS Code webview runtime
   const vscode = acquireVsCodeApi();
-  // @ts-ignore loaded from media/vendor/mermaid.min.js
-  const mermaid = window.mermaid;
+  // @ts-ignore injected by media/shared/mermaidLoader.js
+  const mermaidLoader = window.DrawNextMermaid;
 
   const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
   /**
@@ -281,8 +281,10 @@
       previewCanvas.replaceChildren();
       return;
     }
-    if (preview.renderKind === 'mermaid' && mermaid) {
+    if (preview.renderKind === 'mermaid') {
+      const seq = ++renderSeq;
       try {
+        const mermaid = await mermaidLoader.load();
         const theme = preview.mermaidTheme || currentMermaidTheme || 'default';
         const look = preview.mermaidLook || currentMermaidLook || 'classic';
         mermaid.initialize({
@@ -291,15 +293,16 @@
           theme: theme === 'auto' ? (document.body.classList.contains('vscode-dark') ? 'dark' : 'default') : theme,
           look: look === 'handDrawn' ? 'handDrawn' : 'classic',
         });
-        const id = `aiStudioMmd_${++renderSeq}`;
-        const out = await mermaid.render(id, preview.payload);
-        sanitizeAndMountSvg(out.svg);
+        const out = await mermaid.render(`aiStudioMmd_${seq}`, preview.payload);
+        if (seq === renderSeq) sanitizeAndMountSvg(out.svg);
       } catch (err) {
+        if (seq !== renderSeq) return;
         const msg = err instanceof Error ? err.message : String(err);
         previewCanvas.replaceChildren(h('pre', { className: 'previewErrorText' }, msg));
       }
       return;
     }
+    renderSeq++;
     sanitizeAndMountSvg(preview.payload);
   }
 

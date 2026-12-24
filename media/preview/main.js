@@ -4,8 +4,8 @@
 (function () {
   // @ts-ignore injected by VS Code
   const vscode = acquireVsCodeApi();
-  // @ts-ignore global from mermaid.min.js (only loaded for Mermaid previews)
-  const mermaid = window.mermaid;
+  // @ts-ignore injected by media/shared/mermaidLoader.js (only for Mermaid previews)
+  const mermaidLoader = window.DrawNextMermaid;
 
   const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
   /**
@@ -138,6 +138,14 @@
    * @type {'booting' | 'loading' | 'rendered' | 'error' | 'empty'}
    */
   let uiPhase = 'booting';
+  /** Quick refreshes finish before the spinner would appear, so typing does not make it flicker. */
+  const SPINNER_DELAY_MS = 200;
+  /** While typing, a syntax error is only shown once it has lasted this long. */
+  const LIVE_ERROR_DELAY_MS = 400;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let spinnerTimer;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let errorTimer;
 
   /**
    * @param {'booting' | 'loading' | 'rendered' | 'error' | 'empty'} nextPhase
@@ -145,6 +153,8 @@
    */
   function transitionUiPhase(nextPhase, errorMessageText) {
     uiPhase = nextPhase;
+    clearTimeout(spinnerTimer);
+    clearTimeout(errorTimer);
     switch (nextPhase) {
       case 'booting':
         spinner.hidden = true;
@@ -154,7 +164,7 @@
         canvas.classList.remove('stale');
         break;
       case 'loading':
-        spinner.hidden = false;
+        spinnerTimer = setTimeout(() => (spinner.hidden = false), SPINNER_DELAY_MS);
         emptyBox.hidden = true;
         break;
       case 'rendered':
@@ -342,8 +352,12 @@
 
   // ---- Rendering ---------------------------------------------------------------------
 
-  /** Parses SVG markup, strips active content and shows it. */
-  function showSvg(/** @type {string} */ markup) {
+  /**
+   * Parses SVG markup, strips active content and shows it.
+   * @param {string} markup
+   * @param {number} [startedAt] when rendering began, to report how long the refresh took
+   */
+  function showSvg(markup, startedAt) {
     const doc = new DOMParser().parseFromString(markup, 'image/svg+xml');
     const svg = doc.documentElement;
     if (!svg || svg.nodeName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) {
@@ -410,7 +424,13 @@
       // Live edits re-render the SVG: keep the selection while the node still exists.
       applyTrace(tracedKey);
     }
-    vscode.postMessage({ type: 'status', state: 'rendered', width: natural.width, height: natural.height });
+    vscode.postMessage({
+      type: 'status',
+      state: 'rendered',
+      width: natural.width,
+      height: natural.height,
+      renderMs: startedAt === undefined ? undefined : performance.now() - startedAt,
+    });
   }
 
   /** @param {SVGSVGElement} svg */
@@ -435,8 +455,16 @@
   /**
    * @param {string} message
    * @param {number} [line]
+   * @param {boolean} [live] typing is still going on: keep the last diagram until the error persists
    */
-  function showError(message, line) {
+  function showError(message, line, live = false) {
+    if (live && currentSvg && errorBox.hidden) {
+      clearTimeout(spinnerTimer);
+      spinner.hidden = true;
+      clearTimeout(errorTimer);
+      errorTimer = setTimeout(() => showError(message, line), LIVE_ERROR_DELAY_MS);
+      return;
+    }
     transitionUiPhase('error', message);
     vscode.postMessage({ type: 'status', state: 'error', message, line });
   }
@@ -628,15 +656,7 @@
   /** @param {Element} target @returns {string} */
   function nodeKeyAt(target) {
     const graph = getGraph();
-    if (!graph || graph.edges.length === 0) {
-      return '';
-    }
-    for (let el = target.closest(graphLib.NODE_SELECTOR); el; el = el.parentElement?.closest(graphLib.NODE_SELECTOR) ?? null) {
-      for (const node of graph.nodes.values()) {
-        if (node.el === el) return node.key;
-      }
-    }
-    return '';
+    return graph && graph.edges.length > 0 ? graph.keyAt(target) : '';
   }
 
   const traceNav = arrowNav(traceDirection, '[role="radio"]', { selectedAttr: 'aria-checked', activate: true });
@@ -816,11 +836,20 @@
   let renderCount = 0;
   /** @type {'idle' | 'rendering' | 'rendering_dirty'} */
   let mermaidPhase = 'idle';
-  /** @type {{source: string, theme: string, look: string} | null} */
+  /** Showing an outdated result is only worth it when it does not delay the current one much. */
+  const SHOW_SUPERSEDED_MS = 250;
+  const SNAPSHOT_DELAY_MS = 300;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let snapshotTimer;
+  /**
+   * @typedef {{ source: string, theme: string, look: string, live: boolean, rev: number }} MermaidJob
+   * @type {MermaidJob | null}
+   */
   let nextMermaidJob = null;
 
-  async function renderMermaid(/** @type {string} */ source, /** @type {string} */ theme, /** @type {string} */ look = 'classic') {
-    nextMermaidJob = { source, theme, look: look === 'handDrawn' ? 'handDrawn' : 'classic' };
+  /** @param {MermaidJob} job */
+  async function renderMermaid(job) {
+    nextMermaidJob = job;
     if (mermaidPhase === 'rendering' || mermaidPhase === 'rendering_dirty') {
       mermaidPhase = 'rendering_dirty';
       return;
@@ -829,52 +858,65 @@
     transitionUiPhase('loading');
     try {
       while (nextMermaidJob) {
-        const job = nextMermaidJob;
+        const next = nextMermaidJob;
         nextMermaidJob = null;
         mermaidPhase = 'rendering';
-        await renderMermaidNow(job.source, job.theme, job.look);
+        await renderMermaidNow(next);
       }
     } finally {
       mermaidPhase = 'idle';
       if (uiPhase === 'loading') {
+        clearTimeout(spinnerTimer);
         spinner.hidden = true;
       }
     }
   }
 
-  async function renderMermaidNow(/** @type {string} */ source, /** @type {string} */ theme, /** @type {string} */ look = 'classic') {
-    if (!mermaid) {
-      showError(MSG_MERMAID_LOAD);
-      return;
+  /** Loads Mermaid on first use and applies theme and look. @param {string} theme @param {string} look */
+  async function configuredMermaid(theme, look) {
+    /** @type {any} */
+    let mermaid;
+    try {
+      mermaid = await mermaidLoader.load();
+    } catch {
+      throw new Error(MSG_MERMAID_LOAD);
     }
-    if (!source.trim()) {
-      showEmpty();
-      return;
-    }
-    document.body.dataset.theme = theme;
     const renderKey = `${theme}:${look}`;
     if (renderKey !== mermaidTheme) {
       mermaid.initialize({
         startOnLoad: false,
         theme,
-        look: look === 'handDrawn' ? 'handDrawn' : 'classic',
+        look,
         securityLevel: 'strict',
         htmlLabels: false,
         flowchart: { htmlLabels: false },
       });
       mermaidTheme = renderKey;
     }
+    return mermaid;
+  }
+
+  /** @param {MermaidJob} job */
+  async function renderMermaidNow({ source, theme, look, live, rev }) {
+    clearTimeout(snapshotTimer);
+    if (!source.trim()) {
+      showEmpty();
+      return;
+    }
+    document.body.dataset.theme = theme;
     const id = `drawnext-mermaid-${++renderCount}`;
     try {
+      const mermaid = await configuredMermaid(theme, look);
+      const startedAt = performance.now();
       const { svg } = await mermaid.render(id, source);
-      if (mermaidPhase === 'rendering_dirty') {
-        // Superseded by a newer queued edit; skip DOM replacement and render latest immediately.
+      if (mermaidPhase === 'rendering_dirty' && performance.now() - startedAt > SHOW_SUPERSEDED_MS) {
         return;
       }
-      showSvg(svg);
+      showSvg(svg, startedAt);
+      snapshotTimer = setTimeout(() => vscode.postMessage({ type: 'snapshot', rev, svg }), SNAPSHOT_DELAY_MS);
     } catch (err) {
       if (mermaidPhase !== 'rendering_dirty') {
-        showError(errorMessage(err), errorLine(err));
+        showError(errorMessage(err), errorLine(err), live);
       }
     } finally {
       document.getElementById(`d${id}`)?.remove();
@@ -1013,24 +1055,8 @@
    * @param {string} [look]
    */
   async function renderMermaidOffscreen(requestId, source, theme, format, look = 'classic') {
-    if (!mermaid) {
-      vscode.postMessage({ type: 'offscreenRendered', requestId, error: MSG_MERMAID_LOAD });
-      return;
-    }
     try {
-      const safeLook = look === 'handDrawn' ? 'handDrawn' : 'classic';
-      const renderKey = `${theme}:${safeLook}`;
-      if (renderKey !== mermaidTheme) {
-        mermaid.initialize({
-          startOnLoad: false,
-          theme,
-          look: safeLook,
-          securityLevel: 'strict',
-          htmlLabels: false,
-          flowchart: { htmlLabels: false },
-        });
-        mermaidTheme = renderKey;
-      }
+      const mermaid = await configuredMermaid(theme, look);
       const id = `drawnext-offscreen-${++renderCount}`;
       const { svg } = await mermaid.render(id, source);
       document.getElementById(`d${id}`)?.remove();
@@ -1633,12 +1659,28 @@
       return;
     }
     switch (msg.type) {
-      case 'mermaid':
+      case 'mermaid': {
         info.textContent = '';
         prevItem.hidden = true;
         nextItem.hidden = true;
-        void renderMermaid(String(msg.source ?? ''), String(msg.theme || 'default'), String(msg.look || 'classic'));
+        const theme = String(msg.theme || 'default');
+        if (typeof msg.svg === 'string' && !currentSvg && mermaidPhase === 'idle') {
+          // The page was reloaded after being hidden: show the kept result, then get ready for edits.
+          document.body.dataset.theme = theme;
+          renderCount = Math.max(renderCount, Number(/id="drawnext-mermaid-(\d+)"/.exec(msg.svg)?.[1]) || 0);
+          showSvg(msg.svg);
+          requestIdleCallback(() => mermaidLoader.load().catch(() => undefined));
+          break;
+        }
+        void renderMermaid({
+          source: String(msg.source ?? ''),
+          theme,
+          look: msg.look === 'handDrawn' ? 'handDrawn' : 'classic',
+          live: msg.live === true,
+          rev: Number(msg.rev),
+        });
         break;
+      }
       case 'walkthrough':
         walkthroughSteps = Array.isArray(msg.steps) ? msg.steps : [];
         if (walkthroughSteps.length === 0) {
@@ -1749,7 +1791,7 @@
           String(msg.source ?? ''),
           String(msg.theme || 'default'),
           msg.format === 'png' ? 'png' : 'svg',
-          String(msg.look || 'classic'),
+          msg.look === 'handDrawn' ? 'handDrawn' : 'classic',
         );
         break;
       case 'loading':
@@ -1762,7 +1804,7 @@
         showEmpty();
         break;
       case 'error':
-        showError(String(msg.message));
+        showError(String(msg.message), undefined, msg.live === true);
         break;
     }
   });

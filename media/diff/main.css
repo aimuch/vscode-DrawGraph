@@ -133,9 +133,17 @@ body {
   display: none;
 }
 
+#diffMain {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
 #diffStage {
   position: relative;
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   cursor: grab;
   background-color: #f8fafc;
@@ -153,6 +161,13 @@ body.vscode-dark #diffStage {
   grid-template-columns: 1fr 1fr;
   width: 100%;
   height: 100%;
+}
+
+#sideView.concealed {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .diffPane {
@@ -265,4 +280,126 @@ body.vscode-dark #diffStage {
 
 [hidden] {
   display: none !important;
+}
+
+/* ---------- Changed nodes and edges ---------- */
+#changesCount {
+  font-variant-numeric: tabular-nums;
+}
+
+#changesPanel {
+  flex: none;
+  width: 272px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 12px 10px 16px;
+  border-left: 1px solid var(--dg-border);
+  background: var(--dg-surface);
+}
+
+@media (max-width: 719px) {
+  #changesPanel {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 20;
+    max-width: 82%;
+    box-shadow: var(--dg-shadow-float);
+  }
+}
+
+#changesList :is(h3, ul, p) {
+  margin: 0;
+  padding: 0;
+}
+
+#changesList h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 8px 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--dg-muted-foreground);
+}
+
+#changesList h3::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--change);
+}
+
+#changesList ul {
+  margin-bottom: 12px;
+  list-style: none;
+}
+
+#changesList [data-change='added'],
+.diff-added {
+  --change: var(--dg-success);
+}
+
+#changesList [data-change='removed'],
+.diff-removed {
+  --change: var(--dg-destructive);
+}
+
+#changesList [data-change='changed'],
+.diff-changed {
+  --change: var(--dg-warning);
+}
+
+#changesList button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--dg-radius-sm);
+  background: none;
+  color: var(--dg-foreground);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+#changesList button:hover {
+  background: var(--dg-accent);
+}
+
+#changesList button[aria-current] {
+  background: color-mix(in srgb, var(--change) 14%, transparent);
+}
+
+#changesList button:focus-visible {
+  outline: 2px solid var(--dg-ring);
+  outline-offset: -2px;
+}
+
+#changesList :is(button span, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#changesList small {
+  font-size: 11.5px;
+  color: var(--dg-muted-foreground);
+}
+
+.changesNone {
+  padding: 4px 8px !important;
+  font-size: 12.5px;
+  color: var(--dg-muted-foreground);
+}
+
+.showChanges .diff-mark {
+  filter: drop-shadow(0 0 1px var(--change)) drop-shadow(0 0 3px var(--change));
+}
+
+.showChanges .diff-active {
+  filter: drop-shadow(0 0 1px var(--change)) drop-shadow(0 0 2px var(--change)) drop-shadow(0 0 8px var(--change));
 }

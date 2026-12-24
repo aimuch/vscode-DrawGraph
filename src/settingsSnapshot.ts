@@ -44,7 +44,8 @@ export interface SettingsSnapshot {
     syncWithCodeCursor: boolean;
     checkBrokenLinks: boolean;
     syncOnFileRename: boolean;
-    debounce: number;
+    /** `null`: adapts to how long the diagram takes to render. */
+    debounce: number | null;
     codeLens: boolean;
     showQuickMenu: boolean;
   };
@@ -165,7 +166,7 @@ export function getSettingsSnapshot(): SettingsSnapshot {
       syncWithCodeCursor: cfg.get<boolean>('preview.syncWithCodeCursor', true),
       checkBrokenLinks: cfg.get<boolean>('codeLinks.checkBrokenLinks', true),
       syncOnFileRename: cfg.get<boolean>('codeLinks.syncOnFileRename', true),
-      debounce: cfg.get<number>('preview.debounce', 400),
+      debounce: cfg.get<number | null>('preview.debounce', null),
       codeLens: cfg.get<boolean>('editor.codeLens', true),
       showQuickMenu: cfg.get<boolean>('toolbar.showQuickMenu', true),
     },
@@ -200,8 +201,8 @@ export async function applySettingUpdate(key: string, rawValue: unknown): Promis
     }
     value = n;
   } else if (key === 'preview.debounce') {
-    const n = Math.max(0, Math.round(Number(rawValue) || 0));
-    value = n;
+    const text = String(rawValue ?? '').trim();
+    value = text === '' ? undefined : Math.max(0, Math.round(Number(text) || 0));
   }
   await config().update(key, value, vscode.ConfigurationTarget.Global);
   return true;

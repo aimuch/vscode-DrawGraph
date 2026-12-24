@@ -1,20 +1,26 @@
-// Build script: bundles the extension host code and copies vendored webview assets.
+// Build script: bundles the extension host code and the Mermaid library for the webviews.
 import * as esbuild from 'esbuild';
-import { copyFileSync, mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { rmSync } from 'node:fs';
 
 const production = process.argv.includes('--production');
 const watch = process.argv.includes('--watch');
 
-const vendor = [
-  ['node_modules/mermaid/dist/mermaid.min.js', 'media/vendor/mermaid.min.js'],
-];
-
-function copyVendor() {
-  for (const [from, to] of vendor) {
-    mkdirSync(dirname(to), { recursive: true });
-    copyFileSync(from, to);
-  }
+/**
+ * Bundles Mermaid as one module that webviews import on first use. Splitting it by diagram type
+ * was measured (`npm run bench`) and did not open previews any faster.
+ */
+async function buildMermaid() {
+  rmSync('media/vendor', { recursive: true, force: true });
+  await esbuild.build({
+    stdin: { contents: "export { default } from 'mermaid';", resolveDir: '.', sourcefile: 'mermaid.js' },
+    bundle: true,
+    format: 'esm',
+    platform: 'browser',
+    target: 'es2022',
+    minify: true,
+    outfile: 'media/vendor/mermaid.js',
+    logLevel: 'warning',
+  });
 }
 
 const ctx = await esbuild.context({
@@ -30,7 +36,7 @@ const ctx = await esbuild.context({
   logLevel: 'info',
 });
 
-copyVendor();
+await buildMermaid();
 if (watch) {
   await ctx.watch();
 } else {

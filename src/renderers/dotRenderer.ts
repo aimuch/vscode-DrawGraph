@@ -591,20 +591,28 @@ export function renderDotToSvgOffline(source: string): string {
 
   const posInLayer = new Map<string, number>();
   layers.forEach((layer) => layer.forEach((id, i) => posInLayer.set(id, i)));
+  const predecessors = new Map<string, string[]>(nodeList.map((nd) => [nd.id, []]));
+  for (const e of g.edges) {
+    predecessors.get(e.to)?.push(e.from);
+  }
 
   for (let pass = 0; pass < 2; pass++) {
     for (let li = 1; li < layers.length; li++) {
+      // Positions only change after the sort, so each node's sort key can be computed once.
+      const keys = new Map<string, { cluster: number; center: number }>();
+      for (const id of layers[li]) {
+        const preds = predecessors.get(id) ?? [];
+        keys.set(id, {
+          cluster: clusterOrder.get(g.nodes.get(id)?.clusterId ?? '') ?? 0,
+          center: preds.length
+            ? preds.reduce((sum, from) => sum + (posInLayer.get(from) ?? 0), 0) / preds.length
+            : (posInLayer.get(id) ?? 0),
+        });
+      }
       layers[li].sort((a, b) => {
-        const ca = clusterOrder.get(g.nodes.get(a)?.clusterId ?? '') ?? 0;
-        const cb = clusterOrder.get(g.nodes.get(b)?.clusterId ?? '') ?? 0;
-        if (ca !== cb) {
-          return ca - cb;
-        }
-        const predsA = g.edges.filter((e) => e.to === a).map((e) => posInLayer.get(e.from) ?? 0);
-        const predsB = g.edges.filter((e) => e.to === b).map((e) => posInLayer.get(e.from) ?? 0);
-        const avgA = predsA.length ? predsA.reduce((s, x) => s + x, 0) / predsA.length : (posInLayer.get(a) ?? 0);
-        const avgB = predsB.length ? predsB.reduce((s, x) => s + x, 0) / predsB.length : (posInLayer.get(b) ?? 0);
-        return avgA - avgB;
+        const ka = keys.get(a)!;
+        const kb = keys.get(b)!;
+        return ka.cluster - kb.cluster || ka.center - kb.center;
       });
       layers[li].forEach((id, i) => posInLayer.set(id, i));
     }

@@ -1,12 +1,14 @@
 // @ts-check
 // Interactive Git Visual Diagram Diff webview supporting Side-by-Side synchronized pan/zoom,
 // cursor-anchored wheel zoom, Swipe curtain with keyboard control, Onion-Skin + Pixel Diff,
-// Git baseline ref selection, and Multi-Page diagram switching.
+// Git baseline ref selection, Multi-Page diagram switching, and a list of changed nodes and edges.
 (function () {
   // @ts-ignore injected by VS Code
   const vscode = acquireVsCodeApi();
-  // @ts-ignore optional Mermaid library
-  const mermaid = window.mermaid;
+  // @ts-ignore injected by media/shared/mermaidLoader.js (only for Mermaid files)
+  const mermaidLoader = window.DrawNextMermaid;
+  // @ts-ignore injected by media/preview/graph.js
+  const graphLib = window.DrawNextGraph;
 
   const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
   /**
@@ -42,6 +44,10 @@
   const fileQueueWrap = $('fileQueueWrap');
   const fileQueueSelect = /** @type {HTMLSelectElement} */ ($('fileQueueSelect'));
   const pageSelect = /** @type {HTMLSelectElement} */ ($('pageSelect'));
+  const changesBtn = $('changesBtn');
+  const changesCount = $('changesCount');
+  const changesPanel = $('changesPanel');
+  const changesList = $('changesList');
 
   /** @type {'side' | 'swipe' | 'onion'} */
   let mode = 'side';
@@ -95,12 +101,16 @@
       swipeDivider.hidden = false;
       swipeDivider.style.left = `${swipePct}%`;
       swipeDivider.setAttribute('aria-valuenow', String(Math.round(swipePct)));
-      overlayAfter.style.clipPath = `inset(0 0 0 ${swipePct}%)`;
+      // The layers are panned and zoomed, so the divider is converted into their own coordinates.
+      const x = ((overlayView.clientWidth * swipePct) / 100 - panX) / zoom;
+      overlayBefore.style.clipPath = `inset(-100vmax calc(100% - ${x}px) -100vmax -100vmax)`;
+      overlayAfter.style.clipPath = `inset(-100vmax -100vmax -100vmax ${x}px)`;
       overlayAfter.style.opacity = '1';
       overlayBefore.style.opacity = '1';
       pixelDiffCanvas.hidden = true;
     } else if (mode === 'onion') {
       swipeDivider.hidden = true;
+      overlayBefore.style.clipPath = 'none';
       overlayAfter.style.clipPath = 'none';
       if (pixelDiffActive) {
         overlayBefore.style.opacity = '0.22';
@@ -140,7 +150,9 @@
       btn.setAttribute('aria-selected', btn.dataset.mode === next ? 'true' : 'false');
     });
     modeNav.sync();
-    sideView.hidden = next !== 'side';
+    // Stays laid out: the overlay shares its arrow heads, and some relations are found by position.
+    sideView.classList.toggle('concealed', next !== 'side');
+    sideView.setAttribute('aria-hidden', String(next !== 'side'));
     overlayView.hidden = next === 'side';
     onionControls.hidden = next !== 'onion';
     fitToStage();
@@ -176,13 +188,26 @@
     return { node: document.importNode(svg, true), serialized: new XMLSerializer().serializeToString(svg), width: w, height: h };
   }
 
+  /** @param {string} theme @param {string} [look] */
+  async function loadMermaid(theme, look) {
+    const mermaid = await mermaidLoader.load();
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: theme || 'default',
+      look: look === 'handDrawn' ? 'handDrawn' : 'classic',
+      securityLevel: 'strict',
+      htmlLabels: false,
+      flowchart: { htmlLabels: false },
+    });
+    return mermaid;
+  }
+
   let mmdSeq = 0;
   /**
    * @param {any} side
-   * @param {string} theme
-   * @param {string} [look]
+   * @param {Promise<any> | undefined} mermaidReady
    */
-  async function resolveSideVisual(side, theme, look) {
+  async function resolveSideVisual(side, mermaidReady) {
     if (!side || side.empty) {
       return null;
     }
@@ -190,19 +215,17 @@
       return { svgOrDataUri: String(side.payload), isPng: true, width: 480, height: 320 };
     }
     let svgText = String(side.payload || '');
-    if (side.renderKind === 'mermaid' && mermaid) {
-      mermaid.initialize({
-        startOnLoad: false,
-        theme: theme || 'default',
-        look: look === 'handDrawn' ? 'handDrawn' : 'classic',
-        securityLevel: 'strict',
-        htmlLabels: false,
-        flowchart: { htmlLabels: false },
-      });
-      const id = `dg-diff-mmd-${++mmdSeq}`;
-      const out = await mermaid.render(id, svgText);
-      document.getElementById(`d${id}`)?.remove();
-      svgText = out.svg;
+    if (side.renderKind === 'mermaid') {
+      // Same id scheme as the preview: graph.js strips it so both versions stay comparable.
+      const id = `drawnext-mermaid-${++mmdSeq}`;
+      try {
+        const mermaid = await mermaidReady;
+        svgText = (await mermaid.render(id, svgText)).svg;
+      } catch (err) {
+        return { error: String((err && /** @type {any} */ (err).message) || err) };
+      } finally {
+        document.getElementById(`d${id}`)?.remove();
+      }
     }
     const parsed = parseCleanSvg(svgText);
     if (!parsed) {
@@ -217,10 +240,10 @@
    */
   function mountVisual(target, resolved) {
     target.replaceChildren();
-    if (!resolved) {
+    if (!resolved || resolved.error) {
       const empty = document.createElement('div');
       empty.className = 'emptyPlaceholder';
-      empty.textContent = emptyLabel;
+      empty.textContent = resolved?.error || emptyLabel;
       target.appendChild(empty);
       return;
     }
@@ -305,6 +328,133 @@
     diffStats.textContent = `${pct}% Δ`;
     updateOverlayClipAndOpacity();
   }
+
+  // ---- Changed nodes and edges -----------------------------------------------------------
+
+  /** @type {Record<string, string>} */
+  let labels = {};
+  /** Set once the user opens or closes the list; until then it opens by itself when it fits. */
+  let changesChoice = /** @type {boolean | undefined} */ (undefined);
+  const CHANGE_KINDS = /** @type {const} */ (['added', 'removed', 'changed']);
+
+  /** The copy of an element of a side-by-side pane inside the matching overlay layer. */
+  function overlayTwin(/** @type {Element} */ el) {
+    const before = canvasBefore.contains(el);
+    const index = [...(before ? canvasBefore : canvasAfter).querySelectorAll('*')].indexOf(el);
+    return (before ? overlayBefore : overlayAfter).querySelectorAll('*')[index];
+  }
+
+  function setChangesOpen(/** @type {boolean} */ open) {
+    changesPanel.hidden = !open;
+    changesBtn.setAttribute('aria-pressed', String(open));
+    diffStage.classList.toggle('showChanges', open);
+    if (viewportMode === 'auto_fit') {
+      fitToStage();
+    }
+  }
+
+  /** @param {any} node @param {string} key */
+  const nodeName = (node, key) => node?.label || key;
+
+  /** @param {any} link @param {any} graph */
+  function edgeName(link, graph) {
+    const [from, to] = link.direction === 'back' ? [link.to, link.from] : [link.from, link.to];
+    const arrow = link.direction === 'both' ? '—' : '→';
+    return `${nodeName(graph.nodes.get(from), from)} ${arrow} ${nodeName(graph.nodes.get(to), to)}`;
+  }
+
+  /** Main text and optional second line of one entry. @param {any} item @param {any} a @param {any} b */
+  function describeChange(item, a, b) {
+    const { before, after } = item;
+    if (item.kind === 'node') {
+      const title = nodeName(after || before, item.key);
+      if (item.change !== 'changed') return { title, detail: '' };
+      return { title, detail: before.label !== after.label ? `${before.label || '∅'} → ${after.label || '∅'}` : labels.content };
+    }
+    const title = after ? edgeName(after, b) : edgeName(before, a);
+    if (item.change !== 'changed') return { title, detail: (after || before).label };
+    const old = edgeName(before, a);
+    return { title, detail: old !== title ? `${old} ⇒ ${title}` : `${before.label || '∅'} → ${after.label || '∅'}` };
+  }
+
+  /** Centers an element in every view, without changing the relative position of both versions. */
+  function reveal(/** @type {Element} */ el) {
+    if (zoom < 0.5) {
+      zoomTo(0.8);
+    }
+    const shown = mode === 'side' ? el : overlayTwin(el);
+    const pane = shown?.closest('.diffPane') || overlayView;
+    if (!shown) return;
+    const box = shown.getBoundingClientRect();
+    const area = pane.getBoundingClientRect();
+    panX += area.left + area.width / 2 - (box.left + box.width / 2);
+    panY += area.top + area.height / 2 - (box.top + box.height / 2);
+    viewportMode = 'manual';
+    applyTransforms();
+  }
+
+  function showChanges() {
+    const [a, b] = [canvasBefore, canvasAfter].map((canvas) => {
+      const svg = canvas.querySelector(':scope > svg');
+      return svg ? graphLib.build(svg) : null;
+    });
+
+    const comparable = Boolean(a && b && a.nodes.size + b.nodes.size > 0);
+    const items = comparable ? graphLib.diff(a, b) : [];
+    changesBtn.hidden = !comparable;
+    changesCount.textContent = String(items.length);
+    changesList.replaceChildren();
+    if (comparable && items.length === 0) {
+      const none = document.createElement('p');
+      none.className = 'changesNone';
+      none.textContent = labels.noChanges;
+      changesList.append(none);
+    }
+    for (const kind of CHANGE_KINDS) {
+      const group = items.filter((/** @type {any} */ item) => item.change === kind);
+      if (group.length === 0) continue;
+      const heading = document.createElement('h3');
+      heading.textContent = `${labels[kind]} · ${group.length}`;
+      heading.dataset.change = kind;
+      const list = document.createElement('ul');
+      for (const item of group) {
+        /** @type {Element[]} */
+        const els = [item.before, item.after].filter(Boolean).flatMap((part) => part.els || [part.el]);
+        const all = els.flatMap((el) => [el, overlayTwin(el)]).filter(Boolean);
+        all.forEach((el) => el.classList.add('diff-mark', `diff-${kind}`));
+        const { title, detail } = describeChange(item, a, b);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.change = kind;
+        const name = document.createElement('span');
+        name.textContent = title;
+        btn.append(name);
+        if (detail) {
+          const small = document.createElement('small');
+          small.textContent = detail;
+          btn.append(small);
+        }
+        btn.title = detail ? `${title}\n${detail}` : title;
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.diff-active').forEach((el) => el.classList.remove('diff-active'));
+          changesList.querySelector('[aria-current]')?.removeAttribute('aria-current');
+          btn.setAttribute('aria-current', 'true');
+          all.forEach((el) => el.classList.add('diff-active'));
+          reveal(els[els.length - 1]);
+        });
+        const li = document.createElement('li');
+        li.append(btn);
+        list.append(li);
+      }
+      changesList.append(heading, list);
+    }
+    setChangesOpen(comparable && (changesChoice ?? (items.length > 0 && document.body.clientWidth >= 720)));
+  }
+
+  changesBtn.addEventListener('click', () => {
+    changesChoice = changesPanel.hidden;
+    setChangesOpen(changesChoice);
+  });
 
   // ---- Controls & synchronized pan/zoom -----------------------------------------------
 
@@ -441,6 +591,7 @@
     else if (e.key === '-') zoomTo(zoom / 1.25);
     else if (e.key === '0') zoomTo(1);
     else if (e.key === 'f') fitToStage();
+    else if (e.key === 'c' && !changesBtn.hidden) changesBtn.click();
     else if (e.key === '[' && !fileQueueWrap.hidden) $('prevFileBtn').click();
     else if (e.key === ']' && !fileQueueWrap.hidden) $('nextFileBtn').click();
     else return;
@@ -459,7 +610,7 @@
       return;
     }
     if (msg.labels) {
-      const L = msg.labels;
+      const L = (labels = msg.labels);
       const modeBtns = document.querySelectorAll('.diffModes button');
       modeBtns.forEach((b) => {
         const btn = /** @type {HTMLButtonElement} */ (b);
@@ -473,6 +624,7 @@
       setLabel($('fitBtn'), L.fit);
       if (L.opacity) $('lblOpacity').textContent = L.opacity;
       setLabel(pixelDiffBtn, L.pixelDiff);
+      setLabel(changesBtn, L.changes);
       if (L.emptyText) emptyLabel = L.emptyText;
     } else if (msg.emptyText) {
       emptyLabel = msg.emptyText;
@@ -519,15 +671,17 @@
     badgeAfter.textContent = msg.after?.label || 'After';
 
     const epoch = ++loadEpoch;
+    const usesMermaid = [msg.before, msg.after].some((side) => side && !side.empty && side.renderKind === 'mermaid');
+    const mermaidReady = usesMermaid ? loadMermaid(msg.mermaidTheme, msg.mermaidLook) : undefined;
     const [visA, visB] = await Promise.all([
-      resolveSideVisual(msg.before, msg.mermaidTheme, msg.mermaidLook),
-      resolveSideVisual(msg.after, msg.mermaidTheme, msg.mermaidLook),
+      resolveSideVisual(msg.before, mermaidReady),
+      resolveSideVisual(msg.after, mermaidReady),
     ]);
     if (epoch !== loadEpoch) {
       return;
     }
-    renderedBefore = visA ? { svgOrDataUri: visA.svgOrDataUri, isPng: visA.isPng } : null;
-    renderedAfter = visB ? { svgOrDataUri: visB.svgOrDataUri, isPng: visB.isPng } : null;
+    renderedBefore = visA?.svgOrDataUri ? { svgOrDataUri: visA.svgOrDataUri, isPng: visA.isPng } : null;
+    renderedAfter = visB?.svgOrDataUri ? { svgOrDataUri: visB.svgOrDataUri, isPng: visB.isPng } : null;
 
     natural = {
       width: Math.max(visA?.width || 0, visB?.width || 0, 320),
@@ -539,6 +693,7 @@
     mountVisual(overlayBefore, visA);
     mountVisual(overlayAfter, visB);
     fitToStage();
+    showChanges();
     if (mode === 'onion' && pixelDiffActive) {
       void computePixelDiff();
     }

@@ -1353,9 +1353,17 @@
           "scope": "machine",
           "markdownDescription": "%config.plantuml.dot%"
         },
+        "drawNext.plantuml.prewarm": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "%config.plantuml.prewarm%"
+        },
         "drawNext.preview.debounce": {
-          "type": "number",
-          "default": 400,
+          "type": [
+            "number",
+            "null"
+          ],
+          "default": null,
           "minimum": 0,
           "markdownDescription": "%config.preview.debounce%"
         },
@@ -1443,6 +1451,7 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.webview.json",
     "test": "node --test test/*.test.mjs",
     "test:integration": "node esbuild.mjs && node test/integration/runTest.mjs",
+    "bench": "node test/perf/run.mjs",
     "vscode:prepublish": "npm run typecheck && node esbuild.mjs --production",
     "package": "vsce package --no-dependencies --skip-license"
   },

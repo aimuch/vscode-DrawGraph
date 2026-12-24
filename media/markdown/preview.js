@@ -1,18 +1,12 @@
 // @ts-check
-// Renders ```mermaid blocks in VS Code's built-in Markdown preview (loading mermaid.min.js
+// Renders ```mermaid blocks in VS Code's built-in Markdown preview (loading Mermaid
 // lazily only when needed) and equips both Mermaid and PlantUML blocks with interactive
 // hover zoom/pan controls.
 (function () {
   const ownScript = /** @type {HTMLScriptElement | null} */ (document.currentScript);
-  const mermaidUrl = ownScript && ownScript.src ? new URL('../vendor/mermaid.min.js', ownScript.src).toString() : '';
-  const initialNonce = (ownScript && ownScript.nonce) || '';
+  const mermaidUrl = ownScript && ownScript.src ? new URL('../vendor/mermaid.js', ownScript.src).toString() : '';
 
   let counter = 0;
-  /**
-   * Explicit lazy-loader state: `unloaded` -> `loading` -> `ready` | `failed`
-   * @type {'unloaded' | 'loading' | 'ready' | 'failed'}
-   */
-  let loaderPhase = 'unloaded';
   /** @type {Promise<any> | null} */
   let loader = null;
 
@@ -21,49 +15,18 @@
     return cls.contains('vscode-dark') || (cls.contains('vscode-high-contrast') && !cls.contains('vscode-high-contrast-light'));
   }
 
+  /** Loads the library once; a failed attempt may be repeated. */
   function ensureMermaid() {
-    // @ts-ignore global injected by mermaid.min.js
-    if (window.mermaid) {
-      loaderPhase = 'ready';
-      // @ts-ignore
-      return Promise.resolve(window.mermaid);
-    }
-    if (loaderPhase === 'loading' && loader) {
-      return loader;
-    }
     if (!mermaidUrl) {
-      loaderPhase = 'failed';
       return Promise.reject(new Error('Could not resolve Mermaid script URL.'));
     }
-    loaderPhase = 'loading';
-    loader = new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      const scriptEl = /** @type {HTMLScriptElement | null} */ (document.querySelector('script[nonce]'));
-      const nonce = initialNonce || scriptEl?.nonce || '';
-      if (nonce) {
-        script.nonce = nonce;
-      }
-      script.src = mermaidUrl;
-      script.onload = () => {
-        // @ts-ignore
-        if (window.mermaid) {
-          loaderPhase = 'ready';
-          // @ts-ignore
-          resolve(window.mermaid);
-        } else {
-          loaderPhase = 'failed';
-          loader = null;
-          reject(new Error('Mermaid script loaded without exposing window.mermaid.'));
-        }
-      };
-      script.onerror = () => {
-        loaderPhase = 'failed';
+    loader ??= import(mermaidUrl).then(
+      (module) => module.default,
+      () => {
         loader = null;
-        script.remove();
-        reject(new Error('Failed to load Mermaid library.'));
-      };
-      document.head.appendChild(script);
-    });
+        throw new Error('Failed to load Mermaid library.');
+      },
+    );
     return loader;
   }
 
@@ -314,6 +277,10 @@
       observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     }
     void render(false);
+    if (document.readyState !== 'complete') {
+      // VS Code's own script inserts the content and may run after this one, without an event.
+      window.addEventListener('load', () => void render(false), { once: true });
+    }
   }
 
   window.addEventListener('vscode.markdown.updateContent', () => void render(false));

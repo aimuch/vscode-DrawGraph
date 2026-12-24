@@ -1,4 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { encodePlantUmlAsync } from './encoder';
 import { StateMachine, type MachineSnapshot, type TransitionRecord, type TransitionTable } from '../stateMachine';
@@ -78,12 +80,16 @@ const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
 const MAX_OUTPUT_BYTES = 32 * 1024 * 1024;
 const MAX_CACHE_ENTRIES = 32;
 const PIPE_DELIMITER = '___DRAWNEXT_PLANTUML_END___';
+/** Small diagram that makes a new Java process load PlantUML's classes. */
+const WARM_UP_SOURCE = '@startuml\nA -> B\n@enduml';
 
 interface PipeRequest {
   source: string;
   resolve: (svg: string) => void;
   reject: (err: Error) => void;
   cancelled: boolean;
+  /** Start-up work that later requests wait for instead of cancelling it. */
+  warmUp?: boolean;
 }
 
 function killProcess(child: ChildProcess): void {
@@ -122,6 +128,7 @@ class LocalPipeWorker {
     private readonly jar: string,
     private readonly dot: string,
     private readonly baseDir: string | undefined,
+    private readonly page: number,
     onTransition?: (record: TransitionRecord<string, string>, machineId: string) => void,
   ) {
     this.fsm = new StateMachine<WorkerPhase, WorkerEvent>({
@@ -139,6 +146,14 @@ class LocalPipeWorker {
 
   get hasQueued(): boolean {
     return this.queue.length > 0;
+  }
+
+  /** Starts the process ahead of the first render. */
+  warmUp(): void {
+    if (this.fsm.state === 'cold') {
+      const ignore = () => undefined;
+      this.startRequest({ source: WARM_UP_SOURCE, resolve: ignore, reject: ignore, cancelled: false, warmUp: true });
+    }
   }
 
   render(source: string, cancelPrevious = true): Promise<string> {
@@ -163,7 +178,7 @@ class LocalPipeWorker {
       const stale = this.queue.shift()!;
       stale.reject(new CancelledError());
     }
-    if (this.inflight && !this.inflight.cancelled) {
+    if (this.inflight && !this.inflight.cancelled && !this.inflight.warmUp) {
       const active = this.inflight;
       active.cancelled = true;
       this.fsm.send('CANCEL_INFLIGHT');
@@ -243,6 +258,9 @@ class LocalPipeWorker {
       args.push(`-Dplantuml.include.path=${this.baseDir}`);
     }
     args.push('-jar', this.jar, '-tsvg', '-pipe', '-pipedelimitor', PIPE_DELIMITER, '-charset', 'UTF-8', '-nometadata');
+    if (this.page > 0) {
+      args.push('-pipeimageindex', String(this.page));
+    }
     if (this.dot) {
       args.push('-graphvizdot', this.dot);
     }
@@ -430,6 +448,9 @@ export class PlantUmlRenderer {
   private readonly onTransition?: (record: TransitionRecord<string, string>, machineId: string) => void;
   private readonly serverControllers = new Set<AbortController>();
   private worker: LocalPipeWorker | undefined;
+  /** PlantUML fixes the page per process, so editing a later page needs its own. */
+  private pageWorker: LocalPipeWorker | undefined;
+  private lastPageKey = '';
   private readonly cache = new Map<string, string>();
 
   constructor(
@@ -440,18 +461,36 @@ export class PlantUmlRenderer {
     this.onTransition = onTransition;
   }
 
+  /** Whether these options render with a local jar instead of a server. */
+  static isLocal(options: PlantUmlOptions): boolean {
+    return options.mode === 'local' || (options.mode === 'auto' && options.jar.trim() !== '');
+  }
+
+  /** Starts Java for these options unless it is already running. */
+  prewarm(options: PlantUmlOptions): void {
+    const key = localKey(options);
+    if (this.worker?.key !== key) {
+      this.worker?.dispose();
+      this.worker = this.createWorker(options, key, 0);
+    }
+    this.worker.warmUp();
+  }
+
   cancel(): void {
     for (const c of this.serverControllers) {
       c.abort();
     }
     this.serverControllers.clear();
     this.worker?.cancelPending();
+    this.pageWorker?.cancelPending();
   }
 
   dispose(): void {
     this.cancel();
     this.worker?.dispose();
     this.worker = undefined;
+    this.pageWorker?.dispose();
+    this.pageWorker = undefined;
     this.cache.clear();
   }
 
@@ -460,13 +499,14 @@ export class PlantUmlRenderer {
       ? this.worker.fsm.snapshot()
       : { id: `${this.id}:worker`, state: 'cold', allowedEvents: ['START_REQUEST', 'DISPOSE'], isSettled: true, transitions: [] };
     const serverInFlight = this.serverControllers.size > 0;
+    const pagesSettled = !this.pageWorker || (this.pageWorker.fsm.isSettled && !this.pageWorker.hasQueued);
     return {
       worker: workerSnap,
       workerPid: this.worker?.pid,
       hasQueuedRequest: this.worker?.hasQueued ?? false,
       serverInFlight,
       cacheSize: this.cache.size,
-      isSettled: workerSnap.isSettled && !serverInFlight && !(this.worker?.hasQueued ?? false),
+      isSettled: workerSnap.isSettled && pagesSettled && !serverInFlight && !(this.worker?.hasQueued ?? false),
     };
   }
 
@@ -475,11 +515,8 @@ export class PlantUmlRenderer {
       this.cancel();
     }
     const page = Math.max(0, Math.floor(options.page ?? 0));
-    const jar = options.jar.trim();
-    const useLocal = options.mode === 'local' || (options.mode === 'auto' && jar !== '');
-    const configKey = useLocal
-      ? `local\0${options.java || 'java'}\0${jar}\0${options.dot.trim()}\0${options.baseDir ?? ''}`
-      : `server\0${normalizeServerBase(options.server)}`;
+    const useLocal = PlantUmlRenderer.isLocal(options);
+    const configKey = useLocal ? localKey(options) : `server\0${normalizeServerBase(options.server)}`;
     const cacheKey = `${configKey}\0${page}\0${source}`;
 
     if (!options.noCache) {
@@ -502,7 +539,7 @@ export class PlantUmlRenderer {
   async renderPng(source: string, options: PlantUmlOptions): Promise<Uint8Array> {
     const page = Math.max(0, Math.floor(options.page ?? 0));
     const jar = options.jar.trim();
-    const useLocal = options.mode === 'local' || (options.mode === 'auto' && jar !== '');
+    const useLocal = PlantUmlRenderer.isLocal(options);
     if (useLocal) {
       if (!jar) {
         throw new Error('Local PlantUML rendering needs the "drawNext.plantuml.jar" setting (path to plantuml.jar).');
@@ -620,38 +657,91 @@ export class PlantUmlRenderer {
       throw new Error('Local PlantUML rendering needs the "drawNext.plantuml.jar" setting (path to plantuml.jar).');
     }
     if (page > 0) {
-      const out = (await runOneShotLocal(source, options, 'svg', page)).toString('utf8');
-      if (out.includes('<svg')) {
-        return extractSvg(out);
-      }
-      throw new Error('PlantUML produced no SVG for the requested page.');
+      return this.renderLocalPage(source, options, workerKey, page);
     }
     if (this.worker && this.worker.key !== workerKey) {
       this.worker.dispose();
       this.worker = undefined;
     }
-    if (!this.worker) {
-      this.worker = new LocalPipeWorker(
-        `${this.id}:worker`,
-        workerKey,
-        options.java || 'java',
-        jar,
-        options.dot.trim(),
-        options.baseDir,
-        this.onTransition,
-      );
-    }
+    this.worker ??= this.createWorker(options, workerKey, 0);
     return this.worker.render(source, options.cancelPrevious !== false);
+  }
+
+  /**
+   * Going to a page renders all pages in one run, which makes further page turns instant. Another
+   * render of the same page means its source is being edited: that uses a process that stays warm.
+   */
+  private async renderLocalPage(source: string, options: PlantUmlOptions, workerKey: string, page: number): Promise<string> {
+    const pageKey = `${workerKey}\0${page}`;
+    const editing = this.lastPageKey === pageKey;
+    this.lastPageKey = pageKey;
+    if (this.pageWorker && this.pageWorker.key !== pageKey) {
+      this.pageWorker.dispose();
+      this.pageWorker = undefined;
+    }
+    if (editing) {
+      this.pageWorker ??= this.createWorker(options, pageKey, page);
+      return this.pageWorker.render(source, options.cancelPrevious !== false);
+    }
+    const pages = await renderAllPagesLocal(source, options);
+    if (pages[page] !== undefined) {
+      pages.forEach((svg, index) => this.storeCache(`${workerKey}\0${index}\0${source}`, svg));
+      return pages[page];
+    }
+    if (pages.length === 1 && extractPlantUmlError(pages[0])) {
+      return pages[0];
+    }
+    const out = (await runOneShotLocal(source, options, 'svg', page)).toString('utf8');
+    if (out.includes('<svg')) {
+      return extractSvg(out);
+    }
+    throw new Error('PlantUML produced no SVG for the requested page.');
+  }
+
+  private createWorker(options: PlantUmlOptions, key: string, page: number): LocalPipeWorker {
+    return new LocalPipeWorker(
+      page > 0 ? `${this.id}:page-worker` : `${this.id}:worker`,
+      key,
+      options.java || 'java',
+      options.jar.trim(),
+      options.dot.trim(),
+      options.baseDir,
+      page,
+      this.onTransition,
+    );
   }
 }
 
-function runOneShotLocal(source: string, options: PlantUmlOptions, format: 'svg' | 'png', page: number): Promise<Buffer> {
-  const jar = options.jar.trim();
-  const args = ['-Djava.awt.headless=true'];
-  if (options.baseDir) {
-    args.push(`-Dplantuml.include.path=${options.baseDir}`);
+function localKey(options: PlantUmlOptions): string {
+  return `local\0${options.java || 'java'}\0${options.jar.trim()}\0${options.dot.trim()}\0${options.baseDir ?? ''}`;
+}
+
+/** Renders every page of a multi-page diagram in one PlantUML run. */
+async function renderAllPagesLocal(source: string, options: PlantUmlOptions): Promise<string[]> {
+  const dir = await mkdtemp(path.join(tmpdir(), 'drawnext-puml-'));
+  try {
+    const input = path.join(dir, 'pages.puml');
+    // The name after @startuml would choose the output path.
+    await writeFile(input, `${source.trim().replace(/^(@start\w+)[^\n]*/, '$1')}\n`, 'utf8');
+    const args = ['-tsvg', '-charset', 'UTF-8', '-nometadata'];
+    if (options.dot.trim()) {
+      args.push('-graphvizdot', options.dot.trim());
+    }
+    const { code, stderr } = await runJava(options, [...args, input]);
+    const files = (await readdir(dir)).filter((name) => name.endsWith('.svg'));
+    if (files.length === 0) {
+      throw new Error(stderr || `PlantUML exited with code ${code}`);
+    }
+    // pages.svg, pages_001.svg, pages_002.svg, …
+    files.sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
+    return await Promise.all(files.map(async (name) => extractSvg(await readFile(path.join(dir, name), 'utf8'))));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
-  args.push('-jar', jar, format === 'png' ? '-tpng' : '-tsvg', '-pipe', '-charset', 'UTF-8');
+}
+
+async function runOneShotLocal(source: string, options: PlantUmlOptions, format: 'svg' | 'png', page: number): Promise<Buffer> {
+  const args = [format === 'png' ? '-tpng' : '-tsvg', '-pipe', '-charset', 'UTF-8'];
   if (format === 'svg') {
     args.push('-nometadata');
   }
@@ -661,8 +751,27 @@ function runOneShotLocal(source: string, options: PlantUmlOptions, format: 'svg'
   if (options.dot.trim()) {
     args.push('-graphvizdot', options.dot.trim());
   }
+  const { code, stdout, stderr } = await runJava(options, args, source.trim() + '\n');
+  if (stdout.length > 0 && (format === 'png' || stdout.toString('utf8').includes('<svg'))) {
+    return stdout;
+  }
+  throw new Error(stderr || `PlantUML exited with code ${code}`);
+}
 
-  return new Promise<Buffer>((resolve, reject) => {
+/** Runs the PlantUML jar once and collects its output. */
+function runJava(
+  options: PlantUmlOptions,
+  plantUmlArgs: string[],
+  input = '',
+): Promise<{ code: number | null; stdout: Buffer; stderr: string }> {
+  const jar = options.jar.trim();
+  const args = ['-Djava.awt.headless=true'];
+  if (options.baseDir) {
+    args.push(`-Dplantuml.include.path=${options.baseDir}`);
+  }
+  args.push('-jar', jar, ...plantUmlArgs);
+
+  return new Promise((resolve, reject) => {
     let child: ChildProcess;
     try {
       child = spawn(options.java || 'java', args, { cwd: options.baseDir ?? path.dirname(jar), windowsHide: true });
@@ -705,16 +814,10 @@ function runOneShotLocal(source: string, options: PlantUmlOptions, format: 'svg'
         reject(new Error('PlantUML output exceeded the 32 MB safety limit.'));
         return;
       }
-      const out = Buffer.concat(stdout);
-      if (out.length > 0 && (format === 'png' || out.toString('utf8').includes('<svg'))) {
-        resolve(out);
-      } else {
-        const err = Buffer.concat(stderr).toString('utf8').trim();
-        reject(new Error(err || `PlantUML exited with code ${code}`));
-      }
+      resolve({ code, stdout: Buffer.concat(stdout), stderr: Buffer.concat(stderr).toString('utf8').trim() });
     });
     child.stdin?.on('error', () => undefined);
-    child.stdin?.end(source.trim() + '\n', 'utf8');
+    child.stdin?.end(input, 'utf8');
   });
 }
 
